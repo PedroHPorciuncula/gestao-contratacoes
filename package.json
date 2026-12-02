@@ -1,0 +1,6 @@
+{
+  "name": "gestao-contratacoes",
+  "private": true,
+  "scripts": { "test": "node --test test/project-import.test.cjs" },
+  "devDependencies": { "exceljs": "4.4.0", "jsdom": "26.0.0" }
+}
