@@ -1,6 +1,6 @@
 const mapaContratacao = (() => {
   const areas = {
-    demandante: ['Área demandante', 'Unidade requisitante', 'Instrui e fundamenta a demanda. Conforme o objeto, pode ser uma unidade de Engenharia, Logística, Tecnologia ou outra área.'],
+    demandante: ['Área requisitante', 'Unidade requisitante', 'Instrui e fundamenta a demanda. Conforme o objeto, pode ser uma unidade de Engenharia, Logística, Tecnologia ou outra área.'],
     secretaria: ['Secretaria da Pasta', 'Secretaria ou autoridade equivalente', 'Ratifica a demanda e, conforme a competência aplicável, participa da decisão final.'],
     dclc: ['DCLC', 'Diretoria de Contratos, Licitações e Convênios', 'Coordena a instrução sob sua competência e submete processos à Assessoria Jurídica ou à autoridade competente.'],
     cppm: ['CPPM', 'Coordenação de Planejamento e Pesquisa de Mercado', 'Agrupa os núcleos de planejamento, economicidade e pesquisa de mercado da DCLC.'],
@@ -147,11 +147,13 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
     const op = (valor, texto, selecionado) => `<option value="${e(valor)}"${valor === selecionado ? ' selected' : ''}>${e(texto)}</option>`;
     const hoje = () => cronograma.dataIso(cronograma.hoje());
     const nomeArea = registro => registro?.unidade || m.areas[registro?.area]?.[1] || 'Área não informada';
+    const unidadeProjeto = (projeto, id) => nomeAreaProjeto(projeto, { demandante: 'areaRequisitante', tecnica: 'areaTecnica' }[id]);
     const dataBr = valor => cronograma.dataNum(valor) === null ? 'Data não informada' : cronograma.dataBr(valor);
     const exemplos = () => ({
       id: 'exemplo-mapa', name: 'Aquisição de mobiliário', number: 'Processo fictício', regime: 'Pregão', etapa: 'juridico',
+      areaRequisitante: 'Coordenação de Logística', areaTecnica: 'Equipe de especificação de mobiliário',
       mapaTramitacao: [
-        { area: 'demandante', etapa: 'dod', documento: 'DOD', entrada: cronograma.dataIso(cronograma.hoje() - 12), situacao: 'producao' },
+        { area: 'demandante', etapa: 'dod', unidade: 'Coordenação de Logística', documento: 'DOD', entrada: cronograma.dataIso(cronograma.hoje() - 12), situacao: 'producao' },
         { area: 'nupemc', etapa: 'pesquisa', documento: 'Mapa comparativo de preços', entrada: cronograma.dataIso(cronograma.hoje() - 7), situacao: 'producao' },
         { area: 'assjur', etapa: 'juridico', documento: 'Parecer sobre a minuta do edital', entrada: cronograma.dataIso(cronograma.hoje() - 3), situacao: 'analise' }
       ]
@@ -170,22 +172,24 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
     function descreverRegistro(registro) {
       return !registro ? '' : registro.encerrado ? 'Tramitação encerrada' : estados[registro.situacao] || 'Em andamento';
     }
-    function card(id, titulo, subtitulo, atual, selecionado, etapa, condicional = false) {
+    function card(id, titulo, unidade, atual, selecionado, etapa, condicional = false) {
       const aqui = atual?.area === id && (!etapa || atual.etapa === etapa);
       return `<button type="button" class="mp-card${aqui ? ' mp-ativo' : ''}" aria-pressed="${selecionado}" data-area="${e(id)}"${etapa ? ` data-etapa="${e(etapa)}"` : ''}>
         <span class="mp-sigla">${e(m.areas[id][0])}</span><strong>${e(titulo)}</strong>
-        <span class="mp-card-nota">${aqui ? 'Processo nesta área' : e(subtitulo || (condicional ? 'Quando aplicável' : ''))}</span></button>`;
+        ${unidade ? `<span class="mp-card-nota">${e(unidade)}</span>` : ''}
+        <span class="mp-card-nota">${aqui ? 'Processo nesta área' : (condicional ? 'Quando aplicável' : '')}</span></button>`;
     }
-    function mapaPorEtapa(fluxo, plano, atual) {
+    function mapaPorEtapa(projeto, fluxo, plano, atual) {
       const linhas = m.percurso(fluxo, plano);
       return linhas.map((lista, i) => `<section class="mp-fase"><h3>${m.fases[i][0]}</h3><ol class="mp-cards">
         ${lista.map(chave => {
           const [area, documento, condicional] = m.etapas[chave];
           const id = atual?.etapa === chave ? atual.area : area;
-          return `<li>${card(id, documento, '', atual, etapaId === chave && areaId === id, chave, condicional)}</li>`;
+          const unidade = atual?.etapa === chave ? atual.unidade : unidadeProjeto(projeto, id);
+          return `<li>${card(id, documento, unidade, atual, etapaId === chave && areaId === id, chave, condicional)}</li>`;
         }).join('')}</ol></section>`).join('');
     }
-    function organograma(atual) {
+    function organograma(projeto, atual) {
       const grupos = [
         ['Setor interessado e unidades de apoio', ['demandante','tecnica','secretaria','outra']],
         ['Orçamento e finanças', ['secof','subsecof','coplo','cofin','contab']],
@@ -195,7 +199,10 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
         ['SECOF › DCLC › Contratos e patrimônio', ['ccont','nucont','copim','nucim']]
       ];
       return `<div class="mp-organograma">${grupos.map(([grupo, ids]) => `<section class="mp-fase"><h3>${e(grupo)}</h3>
-        <div class="mp-cards">${ids.map(id => card(id, m.areas[id][1], '', atual, id === areaId)).join('')}</div></section>`).join('')}</div>`;
+        <div class="mp-cards">${ids.map(id => {
+          const unidade = (atual?.area === id ? atual.unidade : '') || unidadeProjeto(projeto, id);
+          return card(id, unidade || m.areas[id][1], '', atual, id === areaId);
+        }).join('')}</div></section>`).join('')}</div>`;
     }
     function etapasDaArea(id, fluxo, plano, escolhido) {
       const chaves = m.percurso(fluxo, plano).flat();
@@ -212,9 +219,10 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
       const escolhido = etapaId || chaves[0] || '';
       const textoAtual = nestaArea && (atual.etapa || '') === escolhido ? atual.documento : '';
       const pendencia = textoAtual || m.etapas[escolhido]?.[1] || '';
-      const unidade = nestaArea ? atual.unidade || '' : '';
-      return `<h3>${e(dados[1])}</h3><p>${e(dados[2])}</p>
-        ${nestaArea ? `<p class="mp-local"><strong>Processo nesta área.</strong> ${e(atual.documento)} desde ${dataBr(atual.entrada)}.</p>`
+      const unidadeCadastrada = unidadeProjeto(projeto, areaId);
+      const unidade = (nestaArea ? atual.unidade : '') || unidadeCadastrada;
+      return `<h3>${e(dados[1])}</h3>${unidadeCadastrada ? `<p>Unidade cadastrada: <strong>${e(unidadeCadastrada)}</strong></p>` : ''}<p>${e(dados[2])}</p>
+        ${nestaArea ? `<p class="mp-local"><strong>${e(atual.unidade || 'Processo nesta área')}.</strong> ${e(atual.documento)} desde ${dataBr(atual.entrada)}.</p>`
           : escolhido ? `<p class="mp-sugestao"><strong>Entrega de referência</strong><br>${e(pendencia)}</p>` : ''}
         ${!projeto || exemplo ? '' : `<form class="mp-registro">
           <label>Etapa do percurso<select name="etapa" aria-label="Etapa do percurso">${op('', 'Outra atividade ou etapa não informada', escolhido)}
@@ -281,12 +289,12 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
           ${nomes.map(p => op(p.id, (p.number ? p.number + ' · ' : '') + p.name, projetoId)).join('')}</select></label>
         <label>Rito exibido<select aria-label="Rito exibido" data-rito>${Object.entries(m.nomesRitos).map(([id, texto]) => op(id, texto, fluxo)).join('')}</select></label>
         ${projeto && !exemplo ? '<button type="button" class="secondary" data-ficha>Abrir ficha</button>' : ''}</div>
-        ${local}<p class="mp-msg" role="status">${e(mensagem)}</p>
+        ${projeto ? resumoAreasProjeto(projeto) : ''}${local}<p class="mp-msg" role="status">${e(mensagem)}</p>
         <div class="mp-troca" role="group" aria-label="Visualização do mapa">
           <button type="button" class="secondary" data-visual="percurso" aria-pressed="${visual === 'percurso'}">Percurso por etapa</button>
           <button type="button" class="secondary" data-visual="estrutura" aria-pressed="${visual === 'estrutura'}">Estrutura por área</button>
           ${atual ? '<button type="button" class="secondary" data-atual>Ver área atual</button>' : ''}</div>
-        <div class="mp-painel"><div class="mp-mapa">${visual === 'estrutura' ? organograma(atual) : mapaPorEtapa(fluxo, plano, atual)}</div>
+        <div class="mp-painel"><div class="mp-mapa">${visual === 'estrutura' ? organograma(projeto, atual) : mapaPorEtapa(projeto, fluxo, plano, atual)}</div>
           <aside class="mp-detalhe" aria-label="Área selecionada">${detalhe(projeto, fluxo, plano, atual)}</aside></div>
         <details class="mp-referencias"><summary>Histórico da tramitação${projeto?.mapaTramitacao?.length ? ` (${projeto.mapaTramitacao.length})` : ''}</summary>${historico(projeto)}</details>
         <details class="mp-referencias"><summary>Referências e uso do mapa</summary>

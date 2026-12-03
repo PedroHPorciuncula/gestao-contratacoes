@@ -301,6 +301,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         item.realFim = item.fim;
       }
       return { id: 'exemplo', name: 'Contratação de apoio administrativo', number: 'Exemplo fictício',
+        areaRequisitante: 'Coordenação de Logística', areaTecnica: 'Equipe de especificação de serviços',
         responsible: 'Equipe de compras', prioridade: 'Alta', complexidade: 'Média',
         phase: 0, etapa: 'tr', cronograma: { ...plano, atividades } };
     }
@@ -388,7 +389,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         const meta = c.dataNum(p.deadline);
         const metaUltrapassada = atividades.length && bounds && meta !== null && bounds[1] > meta;
         const titulo = `<div class="cg-projeto">${atividades.length ? `<button type="button" class="cg-expande" data-expandir="${e(p.id)}" aria-expanded="${Boolean(estaAberto)}" aria-label="${estaAberto ? 'Recolher etapas' : 'Expandir etapas'} de ${e(p.name)}">${estaAberto ? '−' : '+'}</button>` : ''}
-          <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}${plano?.fluxo ? ' · ' + e(c.fluxos[plano.fluxo]) : ''}</small><div class="cg-tags">${tags(p)}</div>${assist}</div></div>
+          <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}${plano?.fluxo ? ' · ' + e(c.fluxos[plano.fluxo]) : ''}</small>${resumoAreasProjeto(p)}<div class="cg-tags">${tags(p)}</div>${assist}</div></div>
           ${demonstracao ? '' : `<button type="button" class="cg-link" data-editar="${e(p.id)}">${atividades.length ? 'Editar cronograma' : 'Montar cronograma'}</button>`}
           ${bounds ? `<small>${c.dataBr(c.dataIso(bounds[0]))} a ${c.dataBr(c.dataIso(bounds[1]))}</small>` : '<small>Sem datas previstas</small>'}
           ${metaUltrapassada ? `<span class="cg-pendente">Previsão após o prazo do projeto (${c.dataBr(p.deadline)})</span>` : ''}`;
@@ -500,7 +501,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
       ].find(([padrao]) => padrao.test(rito))?.[1];
       const fluxoInicial = plano ? plano.fluxo || 'pregao' : inferido || 'pregao';
       const janelaInicial = plano?.janela || (projeto.kind === 'Bens' ? 'bens' : 'comuns');
-      dialogo.innerHTML = `<form><div class="cg-dialogo-topo"><div><h2 id="cg-editar-titulo">Planejar contratação</h2><p>${e(projeto.name)}</p></div><button type="button" class="secondary" data-fechar>Fechar</button></div>
+      dialogo.innerHTML = `<form><div class="cg-dialogo-topo"><div><h2 id="cg-editar-titulo">Planejar contratação</h2><p>${e(projeto.name)}</p>${resumoAreasProjeto(projeto)}</div><button type="button" class="secondary" data-fechar>Fechar</button></div>
         <div class="cg-ed-filtros">
         ${campo('Prioridade', `<select name="prioridade">${opcoes([['', 'Sem classificação'], ...comoOpcoes(c.prioridades)], projeto.prioridade)}</select>`)}
         ${campo('Complexidade', `<select name="complexidade">${opcoes([['', 'Sem classificação'], ...comoOpcoes(c.complexidades)], projeto.complexidade)}</select>`)}
