@@ -111,3 +111,7 @@
 .cg-chave-perfis span { display: inline-flex; align-items: center; gap: 5px; }
 .cg-chave-perfis i { width: 10px; height: 7px; border-radius: 2px; }
 .cg-exemplo { background: #f0f5fc; border-left: 3px solid #1768a9; padding: 8px 12px; }
+
+.cg-perfis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+.cg-perfil.cg-compensado { --cg-accent: #653c1c; background: #fcf5ed; }
+.cg-projecao { color: #17452e; background: #eef6f0; border-left: 3px solid #176542; padding: 9px 12px; margin: 10px 0; font-weight: 600; }
