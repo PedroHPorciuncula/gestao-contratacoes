@@ -508,7 +508,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         [/dispensa/, 'dispensa'], [/concorrencia/, 'concorrencia'], [/concurso/, 'concurso'],
         [/leilao/, 'leilao'], [/dialogo competitivo/, 'dialogo']
       ].find(([padrao]) => padrao.test(rito))?.[1];
-      const fluxoInicial = plano ? plano.fluxo || 'pregao' : inferido || 'pregao';
+      const fluxoInicial = plano?.fluxo || (typeof mapaContratacao !== 'undefined' && mapaContratacao.rito(projeto)) || inferido || 'pregao';
       const janelaInicial = plano?.janela || (projeto.kind === 'Bens' ? 'bens' : 'comuns');
       dialogo.innerHTML = `<form><div class="cg-dialogo-topo"><div><h2 id="cg-editar-titulo">Planejar contratação</h2><p>${e(projeto.name)}</p>${resumoAreasProjeto(projeto)}</div><button type="button" class="secondary" data-fechar>Fechar</button></div>
         <div class="cg-ed-filtros">

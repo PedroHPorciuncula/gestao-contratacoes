@@ -84,16 +84,35 @@ const mapaContratacao = (() => {
     dispensaEletronica: 'Dispensa eletrônica', dispensa: 'Dispensa sem disputa', inexigibilidade: 'Inexigibilidade'
   };
 
+  const modalidades = ['Pregão','Concorrência','Concurso','Leilão','Diálogo competitivo','Dispensa','Inexigibilidade'];
+  const normal = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  function identificar(texto) {
+    const t=normal(texto);
+    if(!t)return '';
+    if(/inexigib/.test(t))return 'Inexigibilidade';
+    if(/dispens/.test(t))return 'Dispensa';
+    if(t==='dialogo')return 'Diálogo competitivo';
+    return modalidades.slice(0,5).find(m=>t.includes(normal(m)))||'';
+  }
+  function classificacao(p) {
+    const cadastro=identificar(p?.modalidade),legal=identificar(p?.regime);
+    const agenda=identificar(nomesRitos[p?.cronograma?.fluxo]);
+    const oficial=identificar(p?.pncpDados?.modalidade);
+    const fontes=[['PNCP',oficial],['Cadastro',cadastro],['Cronograma',agenda],['Campo anterior',legal]].filter(([,v])=>v);
+    const nome=fontes[0]?.[1]||'Não informada';
+    const conflito=new Set(fontes.map(([,v])=>v)).size>1;
+    const forma=['Dispensa','Inexigibilidade'].includes(nome)?'Contratação direta':nome==='Não informada'?'Não informada':'Licitação';
+    return {nome,forma,conflito,fontes};
+  }
   function rito(projeto) {
-    const valor = projeto?.cronograma?.fluxo;
-    if (Object.hasOwn(nomesRitos, valor)) return valor;
-    const texto = String(projeto?.regime || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const pistas = [
-      ['inexigibilidade', /inexigib/], ['dispensaEletronica', /dispensa.*eletronica/], ['dispensa', /dispensa/],
-      ['concorrencia', /concorrencia/], ['concurso', /concurso/], ['leilao', /leilao/],
-      ['dialogo', /dialogo competitivo/], ['pregao', /pregao/]
-    ];
-    return pistas.find(([, regra]) => regra.test(texto))?.[0] || '';
+    const valor=projeto?.cronograma?.fluxo;
+    if(Object.hasOwn(nomesRitos,valor))return valor;
+    const nome=classificacao(projeto).nome;
+    if(nome==='Dispensa'){
+      const t=normal([projeto?.modalidade,projeto?.regime,projeto?.pncpDados?.modalidade].join(' '));
+      return /sem disputa/.test(t)?'dispensa':/eletronica|com disputa/.test(t)?'dispensaEletronica':'dispensa';
+    }
+    return Object.keys(nomesRitos).find(k=>nomesRitos[k]===nome)||'';
   }
 
   function percurso(fluxo, plano) {
@@ -126,7 +145,7 @@ const mapaContratacao = (() => {
     ['Contratação direta · Resolução 1.175/2022', ref + '20503-RESOLUCAO-DPGERJ-N-1175-DE-14-DE-SETEMBRO-DE-2022'],
     ['Estrutura · Resolução 1.331/2025', ref + '31887-Resolucao-DPGERJ-N-1331-de-21-de-fevereiro-de-2025']
   ];
-  return { areas, etapas, fases, rito, percurso, nomesRitos, registroAtual, fontes };
+  return { modalidades, classificacao, areas, etapas, fases, rito, percurso, nomesRitos, registroAtual, fontes };
 })();
 
 if (typeof module !== 'undefined') module.exports = mapaContratacao;
@@ -285,6 +304,9 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
       el.innerHTML = `<div class="mp"><div class="mp-topo"><div><h2>Mapa da contratação</h2><p>Acompanhe as áreas da DPGERJ e a entrega pendente em cada passagem do processo.</p></div>
         <button type="button" class="secondary" data-exemplo>${exemplo ? 'Voltar aos projetos' : 'Ver exemplo visual'}</button></div>
         ${exemplo ? '<p class="mp-exemplo">Exemplo fictício para explorar o mapa.</p>' : ''}
+        ${projeto&&!ritoManual&&!m.rito(projeto)?'<p class="notice61">Modalidade ainda não identificada. O mapa exibe o pregão como referência. Confira o fluxo antes de registrar a tramitação.</p>':''}
+        ${projeto&&!ritoManual&&!projeto.cronograma?.fluxo&&m.classificacao(projeto).nome==='Dispensa'?'<p class="notice61">Confira se a dispensa terá disputa. O percurso exibido é uma referência até a definição do fluxo no cronograma.</p>':''}
+        ${projeto&&m.classificacao(projeto).conflito?'<p class="notice61">Há divergência entre as classificações. Confira a ficha. Quando há cronograma, o mapa segue o fluxo nele registrado.</p>':''}
         <div class="mp-controles"><label>Projeto<select aria-label="Projeto" data-projeto ${exemplo ? 'disabled' : ''}>${op('', 'Selecione um projeto', projetoId)}
           ${nomes.map(p => op(p.id, (p.number ? p.number + ' · ' : '') + p.name, projetoId)).join('')}</select></label>
         <label>Rito exibido<select aria-label="Rito exibido" data-rito>${Object.entries(m.nomesRitos).map(([id, texto]) => op(id, texto, fluxo)).join('')}</select></label>

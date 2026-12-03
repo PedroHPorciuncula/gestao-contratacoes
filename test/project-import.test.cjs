@@ -307,3 +307,33 @@ test('importa as duas áreas e aceita o modelo anterior sem essas colunas', () =
   for (const cell of ['L1','M1','L2','M2']) sheet.getCell(cell).value = null;
   assert.equal(h.core.parse(wb, [], h.config)[0].project.areaTecnica, '');
 });
+
+test('o modelo usa as modalidades do mapa e aceita a coluna antiga de regime', () => {
+  const h = harness();
+  h.config.modalidades = require('../mapa.js').modalidades;
+  const wb = h.workbook(), sheet = wb.getWorksheet('Contratações');
+  assert.equal(sheet.getCell('N501').dataValidation.type, 'list');
+  sheet.getRow(2).values = values();
+  sheet.getCell('N2').value = 'inexigibilidade';
+  const read = () => h.core.parse(wb, [], h.config)[0];
+  assert.equal(read().project.modalidade, 'Inexigibilidade');
+  assert.equal(read().project.regime, 'Lei 14.133/2021');
+  sheet.getCell('N2').value = 'Lei 14.133/2021';
+  assert.match(read().errors.join(' '), /inválida/);
+  sheet.getCell('N2').value = sheet.getCell('N1').value = null;
+  sheet.getCell('I1').value = 'Regime jurídico / modalidade';
+  sheet.getCell('I2').value = 'Pregão eletrônico';
+  assert.equal(read().project.regime, 'Pregão eletrônico');
+});
+
+test('distingue regime, modalidade e fluxo sem alterar registros divergentes', () => {
+  const m = require('../mapa.js');
+  assert.equal(m.classificacao({regime:'Lei 14.133/2021'}).nome,'Não informada');
+  assert.equal(m.classificacao({cronograma:{fluxo:'dispensaEletronica'}}).forma,'Contratação direta');
+  assert.equal(m.classificacao({modalidade:'Dispensa',cronograma:{fluxo:'dispensa'}}).conflito,false);
+  assert.equal(m.rito({modalidade:'Diálogo competitivo'}),'dialogo');
+  const p = {modalidade:'Concorrência',cronograma:{fluxo:'pregao'},pncpDados:{modalidade:'Inexigibilidade'}};
+  assert.equal(m.classificacao(p).nome,'Inexigibilidade');
+  assert.equal(m.classificacao(p).conflito,true);
+  assert.equal(m.rito(p),'pregao');
+});
