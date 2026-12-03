@@ -23,7 +23,7 @@ function harness() {
   win.testSaved = saved;
   for (const f of ['app.js', 'project-import.js', 'propostas.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), context);
   const run = code => vm.runInContext(code, context);
-  run('user = {id: "test-user"}; listPrivate = async () => {}; enqueue = () => Promise.resolve(); const _s = save; save = function(){ window.testSaved.push(JSON.parse(JSON.stringify(active))); _s(); };');
+  run('user = {id: "test-user"}; listPrivate = async () => {}; enqueue = () => Promise.resolve(); const _s = save; save = function(){ window.testSaved.push(JSON.parse(JSON.stringify(active))); return _s(); };');
   return { dom, win, run, saved, $: id => win.document.getElementById(id) };
 }
 
@@ -190,4 +190,75 @@ test('dados da Receita: mostra situação e alerta empresa inativa', async () =>
   const det = h.$('fornbox').querySelector('tr.forndet');
   assert.match(det.textContent, /BAIXADA/);
   assert.ok(det.querySelector('.propwarn'));
+});
+
+test('pesquisa exige fonte para incluir preço sem unidade e mantém a decisão ao carregar PNCP', async () => {
+  const h = harness(), id = newProject(h);
+  h.run(`show('pesquisa', null, false);
+    marketState = {
+      items: [
+        {row: {precoUnitario: 10, nomeUnidadeMedida: 'POSTO/MÊS'}, status: 'pendente', reason: ''},
+        {row: {precoUnitario: 20, idCompra: '123456789012', nomeUnidadeMedida: null}, status: 'pendente', reason: ''},
+        {row: {precoUnitario: 30, nomeUnidadeMedida: 'METRO QUADRADO'}, status: 'pendente', reason: ''},
+        {row: {precoUnitario: null, nomeUnidadeMedida: 'POSTO/MÊS'}, status: 'pendente', reason: ''}
+      ].map(it => ({...it, page: 1, url: 'https://dadosabertos.compras.gov.br/x'})),
+      uf: '', tipo: 'servico', codigo: 24023, sources: []
+    };
+    marketUnitOptions();
+    $('marketanalysis').hidden = false;
+    marketRender();`);
+  const seletor = i => h.$('marketresults').querySelectorAll('select')[i];
+  const evento = (el, tipo, valor) => {
+    el.value = valor;
+    el.dispatchEvent(new h.win.Event(tipo));
+  };
+  const row = seletor(1).closest('tr');
+  const [unidade, fonte] = row.querySelectorAll('input');
+  assert.equal(seletor(1).options[1].disabled, true);
+  assert.match(row.textContent, /Confirme a unidade/);
+  evento(unidade, 'input', 'posto/mês');
+  assert.equal(seletor(1).options[1].disabled, true);
+  evento(fonte, 'input', 'Termo de referência, página 3');
+  assert.equal(seletor(1).options[1].disabled, false);
+  assert.equal(seletor(3).options[1].disabled, true);
+  evento(seletor(0), 'change', 'incluir');
+  evento(seletor(1), 'change', 'incluir');
+  evento(seletor(2), 'change', 'incluir');
+  assert.equal(h.$('marketsave').disabled, true);
+  assert.match(h.$('marketstats').textContent, /unidades diferentes/);
+  evento(h.$('marketunit'), 'input', 'POSTO/MES');
+  assert.equal(h.$('marketsave').disabled, false);
+
+  h.run(`marketCall = async () => ({links: {'123456789012': 'https://pncp.gov.br/app/editais/1'}});`);
+  const atual = seletor(1);
+  atual.focus();
+  await h.run('marketPncp(marketRun)');
+  assert.equal(seletor(1), atual);
+  assert.equal(h.win.document.activeElement, atual);
+  assert.equal(atual.value, 'incluir');
+  assert.equal(atual.closest('tr').querySelector('[data-market-pncp]').textContent, 'PNCP');
+
+  let confirmar;
+  h.win.confirmarPesquisa = () => new Promise(resolve => { confirmar = resolve; });
+  h.run('enqueue = () => window.confirmarPesquisa();');
+  h.$('marketproject').value = id;
+  const salvando = h.$('marketsave').onclick();
+  await h.$('marketsave').onclick();
+  assert.equal(h.$('marketsave').disabled, true);
+  assert.match(h.$('marketsavestatus').textContent, /Salvando/);
+  const pesquisa = h.saved.at(-1).pesquisas.at(-1);
+  assert.equal(pesquisa.estatisticas.n, 2);
+  assert.equal(pesquisa.estatisticas.median, 15);
+  assert.equal(pesquisa.itens[1].unidade, 'posto/mês');
+  assert.equal(pesquisa.itens[1].referenciaUnidade, 'Termo de referência, página 3');
+  confirmar(false);
+  await salvando;
+  assert.match(h.$('marketsavestatus').textContent, /servidor não confirmou/);
+  assert.equal(h.run('projects[0].pesquisas.length'), 0);
+
+  const tentando = h.$('marketsave').onclick();
+  confirmar(true);
+  await tentando;
+  assert.match(h.$('marketsavestatus').textContent, /Pesquisa salva no projeto/);
+  assert.equal(h.run('projects[0].pesquisas.length'), 1);
 });
