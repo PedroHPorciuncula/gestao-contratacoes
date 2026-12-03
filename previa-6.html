@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Contratações Públicas · Prévia 6.0</title>
+<style>
+:root{color-scheme:light;--ink:#142f2d;--muted:#566966;--accent:#136d54;--deep:#123a33;--mint:#a7ecd2;--line:#dbe5e2;--paper:#f1f5f3;--white:#fff;--red:#973629;--rose:#fcebe6;--amber:#7b500f;--sand:#fff1d9;--blue:#285572;--mist:#e8f1f7;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "DM Sans","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.58}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #229a79;outline-offset:3px}
+a{color:inherit}
+h1,h2,h3,p,dl,dd{margin:0}
+h1,h2,h3{line-height:1.16;letter-spacing:-.025em}
+h1{font-size:clamp(2rem,4vw,3.35rem);font-weight:740}
+h2{font-size:1.32rem}
+h3{font-size:1rem}
+small,.muted{color:var(--muted);font-size:.87rem}
+[hidden]{display:none!important}
+.skip{position:fixed;top:-100px;left:15px;z-index:10;padding:12px;background:white;border-radius:8px}
+.skip:focus{top:12px}
+.layout{display:grid;grid-template-columns:239px minmax(0,1fr);min-height:100dvh}
+.side{position:sticky;top:0;align-self:start;min-height:100dvh;background:#102d29;color:#e1eee9;padding:25px 17px;display:flex;flex-direction:column;gap:33px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 5px}
+.mark{width:39px;height:39px;display:grid;place-items:center;background:var(--mint);color:var(--deep);font-size:1.14rem;font-weight:800;border-radius:12px;flex:none}
+.brand b{display:block;font-size:1rem;line-height:1.2}.brand small{color:#a8c4ba}
+.nav-group{display:grid;gap:5px;margin-bottom:18px}
+.nav-group p{color:#a8c4ba;font-size:.75rem;font-weight:680;letter-spacing:.095em;text-transform:uppercase;padding:0 11px 5px}
+.nav-button{display:flex;gap:10px;align-items:center;width:100%;background:transparent;color:#edf8f3;border:1px solid transparent;text-align:left;padding:9px 11px;border-radius:9px;font-size:.92rem;transition:background .16s}
+.nav-button:hover{background:#1e453d}
+.nav-button[aria-current="page"]{background:#255348;border-color:#396759;font-weight:680}
+.nav-icon{width:20px;text-align:center;color:#a7ecd2;font-size:1.15rem;line-height:1}
+.side-foot{margin-top:auto;border-top:1px solid #34544c;padding:17px 11px 0;color:#a8c4ba;font-size:.83rem}
+.side-foot a{text-underline-offset:3px;color:#e1eee9}
+.workspace{min-width:0}
+.top{height:69px;border-bottom:1px solid var(--line);background:#ffffffed;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 clamp(17px,3.2vw,48px)}
+.path{font-size:.86rem;font-weight:650;color:#526661}
+.demo{background:#edf2f0;border:1px solid var(--line);padding:5px 10px;border-radius:99px;font-size:.8rem;color:#3a5950;white-space:nowrap}
+.toggle{display:none}
+.content:focus{outline:none}
+.content{padding:30px clamp(17px,3.2vw,48px) 48px;max-width:1500px;margin:auto}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:24px;flex-wrap:wrap}
+.section-head p{margin-top:7px;color:var(--muted)}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#103a33 0%,#155044 73%,#1f6755 100%);color:#f5fff9;border-radius:22px;padding:29px clamp(22px,3.5vw,46px);display:flex;justify-content:space-between;align-items:center;gap:25px}
+.hero:after{position:absolute;z-index:-1;inset:-160px -90px -180px auto;width:min(42vw,470px);content:"";background:repeating-radial-gradient(ellipse at center,transparent 0 21px,#deffeb23 22px 23px,transparent 24px 40px);transform:rotate(-20deg)}
+.hero p{color:#d2e9df;margin-top:9px;max-width:540px}
+.hero .date{font-weight:650;color:#a7ecd2;margin:0 0 6px;font-size:.85rem}
+.strong-button,.light-button,.quiet,.text-button,.filter,.picker{border-radius:9px;min-height:40px;padding:7px 13px;border:1px solid var(--line);font-weight:670;font-size:.87rem;transition:background .16s,box-shadow .16s;overflow-wrap:anywhere}
+.strong-button{background:var(--accent);color:white;border-color:var(--accent)}
+.strong-button:hover{background:#0d5945}
+.light-button{background:var(--mint);color:#14392e;border-color:transparent;white-space:nowrap}
+.light-button:hover{background:#c6f5e3}
+.quiet,.filter,.picker{background:white;color:var(--ink)}
+.quiet:hover,.filter:hover,.picker:hover{background:#edf5f1}
+.text-button{color:var(--accent);border:0;background:transparent;padding:6px 0;text-align:left}
+.text-button:hover{text-decoration:underline;text-underline-offset:3px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.metric,.panel{border:1px solid var(--line);background:white;border-radius:var(--radius)}
+.metric{text-align:left;display:block;padding:14px 19px;color:var(--ink);transition:border-color .2s,transform .2s}
+.metric:hover{border-color:#83b4a6;transform:translateY(-2px)}
+.metric strong{display:block;font-size:2rem;font-variant-numeric:tabular-nums;line-height:1.1;margin:6px 0}
+.metric span,.kicker{font-size:.83rem;color:var(--muted);font-weight:650}
+.metric.late strong{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(255px,1fr);gap:16px}
+.panel{min-width:0;padding:19px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px;flex-wrap:wrap}
+.action-list{list-style:none;padding:0;margin:0}
+.action{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 15px;border-top:1px solid #e9efed;width:100%;padding:12px 1px;color:inherit;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
+.action:hover .action-title{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.action-title{display:block;font-weight:690;font-size:.95rem}
+.badge{justify-self:start;display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:4px 7px;color:#235847;background:#e6f4eb;font-size:.78rem;font-weight:730;line-height:1.3;white-space:nowrap;align-self:start}
+.badge.alerta{color:var(--red);background:var(--rose)}.badge.atencao{color:var(--amber);background:var(--sand)}.badge.info{color:var(--blue);background:var(--mist)}.badge.neutro{color:#4a625b;background:#edf2ef}
+.lanes-mini{display:grid;gap:10px;margin:14px 0 5px}
+.lane-mini{display:grid;grid-template-columns:minmax(110px,1fr) 1.1fr 15px;gap:8px;align-items:center;font-size:.83rem;color:#3f5750}
+.track{display:block;height:8px;background:#eaf0ee;overflow:hidden;border-radius:10px}
+.track span{display:block;background:#46a487;height:100%;border-radius:inherit;transform-origin:left;animation:grow .45s ease-out both}
+@keyframes grow{from{transform:scaleX(0)}}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.toolbar input,.field input,.field select{border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-height:40px;background:#fff;color:var(--ink)}
+.toolbar input{width:min(100%,310px);margin-right:5px}
+.filter[aria-pressed="true"]{background:#e0f1e8;color:#174f3e;border-color:#a1c9b7}
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.project{display:grid;gap:9px;text-align:left;color:inherit;transition:border-color .18s,box-shadow .18s,transform .18s;width:100%}
+.project:hover{border-color:#a1c9b7;box-shadow:0 5px 17px #15362e12;transform:translateY(-2px)}
+.project-name{display:block;font-size:1.13rem;line-height:1.3}
+.project-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.project .track{margin:4px 0}
+.empty{padding:22px;border:1px dashed #aabfb8;border-radius:12px;background:white}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(225px,1fr);gap:12px;overflow:auto;padding:2px 2px 10px;scrollbar-color:#a8c3b8 transparent}
+.lane{border:1px solid var(--line);background:#e9efec;border-radius:13px;padding:12px;min-height:215px}
+.lane h2{display:flex;align-items:center;justify-content:space-between;font-size:1rem;margin-bottom:10px}
+.lane .project{padding:12px;margin-bottom:8px}
+.lane .project-name{font-size:1rem}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:10px 0 18px}
+.tab{border:0;border-bottom:3px solid transparent;background:transparent;color:#435d55;font-weight:650;font-size:.88rem;padding:10px 13px}
+.tab[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.project-head{margin:9px 0 0}
+.project-head h1{font-size:clamp(1.65rem,4vw,2.5rem);margin:6px 0 8px}
+.project-head p{color:#49645a}
+.roles{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:.87rem;color:#3e5951}
+.roles b{font-weight:720;color:var(--ink)}
+.lane-context{padding:0 4px 8px;font-size:.82rem;color:#324f46}
+.lane-context summary{cursor:pointer;font-weight:650}
+.lane-context .roles{margin:5px 0 0;gap:3px}
+.definition{display:grid;gap:12px}
+.definition div{padding:0 0 8px;border-bottom:1px solid #e7eeeb}
+.definition dt{color:var(--muted);font-size:.81rem;font-weight:650}.definition dd{font-weight:680;font-size:.96rem}
+.rail{display:grid;gap:4px;position:relative}
+.node{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid transparent;background:none;color:var(--ink);padding:9px;text-align:left;border-radius:12px}
+.node:not(:last-child):after{content:"";height:25px;width:1px;background:#bdd4ca;position:absolute;left:25px;top:39px}
+.node[aria-pressed="true"]{background:#e7f4ee;border-color:#b9d6ca}
+.node:hover{background:#edf5f1}
+.node-icon{display:grid;place-items:center;background:#e5efeb;border-radius:50%;height:31px;width:31px;z-index:1;font-weight:750;color:#356651}.node.now .node-icon{background:#136d54;color:#fff}
+.node b,.node small{display:block}
+.details p{margin:9px 0 17px}
+.details .definition{margin-top:13px}
+.gantt-scroll,.table-scroll{overflow:auto}
+.gantt{min-width:545px;display:grid;gap:5px}
+.gantt-row{display:grid;grid-template-columns:145px minmax(0,1fr);align-items:stretch;gap:8px;border-radius:5px}
+.gantt-row:hover{background:#f1f7f4}
+.gantt-label{padding:8px 0;font-size:.87rem;font-weight:650}
+.gantt-label small{display:block;font-weight:400;font-size:.77rem}
+.week{display:grid;grid-template-columns:repeat(4,1fr);color:#4a6560;font-size:.79rem}
+.timeline{position:relative;min-height:43px;background:repeating-linear-gradient(to right,#dbe8e3 0 1px,transparent 1px 25%),#f5f8f7;border-radius:5px}
+.bar{position:absolute;height:9px;border-radius:5px;left:var(--from);width:var(--width);top:11px;background:#91cdb6;transform-origin:left;animation:grow .36s ease-out both}
+.bar.real{top:25px;background:#156b55}.bar.real.alerta{background:#b65742}.bar.next{background:#b9c9d4}
+.guide{position:absolute;left:60.7%;top:0;height:100%;border-left:2px dashed #53776e;opacity:.7}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:12px 0 0;color:var(--muted);font-size:.84rem}
+.legend span:before{content:"";display:inline-block;background:var(--key,#91cdb6);width:11px;height:8px;border-radius:3px;margin-right:6px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e3ece7;vertical-align:middle;font-size:.88rem}
+th{color:#49605a;font-weight:680}
+.amount{font-variant-numeric:tabular-nums;font-weight:690;white-space:nowrap}
+.price-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.selection{margin-top:13px;border-radius:9px;padding:11px 13px;background:#e9f4ee;color:#285649;font-size:.9rem}
+.section-note{margin:0 0 10px;color:var(--muted)}
+.library-list{display:grid;gap:10px;margin-top:12px}
+.library-list details{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#f8fbf9}
+.library-list summary{cursor:pointer;font-weight:680}
+.library-list p{margin:6px 0;font-size:.88rem}
+.section-end{margin-top:16px}
+.swap{animation:enter .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes enter{from{opacity:.05;transform:translateY(7px)}}
+@media(max-width:1000px){.layout{grid-template-columns:200px minmax(0,1fr)}.side{padding:24px 10px}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.layout{display:block}.side{display:none;position:static;min-height:0;padding:15px;gap:15px}.side.open{display:flex}.nav-group{margin-bottom:7px}.side-foot{display:none}.top{height:53px}.toggle{display:inline-flex;margin-right:6px}.content{padding-top:18px}.hero{align-items:flex-start;flex-direction:column;gap:16px}.metrics{gap:6px}.metric{padding:10px 8px;min-height:98px}.metric span{font-size:.76rem}.metric small{display:none}.metric strong{font-size:1.63rem}.panel{padding:13px}.projects{grid-template-columns:1fr}.project-row small{font-size:.77rem}.board .panel{padding:10px}.action{gap:4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.metric:hover,.project:hover{transform:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="layout">
+<aside class="side" id="menu">
+  <div class="brand"><span class="mark" aria-hidden="true">C</span><div><b>Contratações Públicas</b><small>DPGERJ · Prévia 6.0</small></div></div>
+  <nav aria-label="Navegação principal">
+    <div class="nav-group"><p>Acompanhamento</p>
+      <button class="nav-button" data-go="inicio"><span class="nav-icon" aria-hidden="true">◈</span>Visão geral</button>
+      <button class="nav-button" data-go="projetos"><span class="nav-icon" aria-hidden="true">▤</span>Projetos</button>
+      <button class="nav-button" data-go="kanban"><span class="nav-icon" aria-hidden="true">▥</span>Kanban</button>
+    </div>
+    <div class="nav-group"><p>Instrução</p>
+      <button class="nav-button" data-go="precos"><span class="nav-icon" aria-hidden="true">≋</span>Pesquisa de preços</button>
+      <button class="nav-button" data-go="referencias"><span class="nav-icon" aria-hidden="true">▧</span>Referências e modelos</button>
+    </div>
+  </nav>
+  <div class="side-foot"><a href="./#projetos">Voltar ao sistema 5.15</a></div>
+</aside>
+<div class="workspace">
+  <header class="top"><div><button type="button" class="quiet toggle" aria-expanded="false" aria-controls="menu">Menu</button><span class="path" id="local">Início</span></div><span class="demo">Dados fictícios</span></header>
+  <main class="content" id="conteudo" tabindex="-1"></main>
+</div>
+</div>
+<script>
+'use strict';
+const projetos = [
+  {id:'rede',titulo:'Infraestrutura de rede das unidades',numero:'DEMO-2026/0031',fase:2,estado:'Vencido',tom:'alerta',data:'30 nov',avanço:62,requisitante:'Coordenação de Tecnologia',tecnica:'Núcleo de Infraestrutura',local:'ASSJUR',ato:'Parecer sobre a minuta do edital',desde:'25 nov',prioridade:'Alta',complexidade:'Alta',rito:'Pregão eletrônico'},
+  {id:'mobilia',titulo:'Aquisição de mobiliário',numero:'DEMO-2026/0047',fase:1,estado:'Vence em 4 dias',tom:'atencao',data:'7 dez',avanço:41,requisitante:'Coordenação de Logística',tecnica:'Equipe de especificação de mobiliário',local:'NUPEMC',ato:'Mapa comparativo de preços',desde:'1 dez',prioridade:'Normal',complexidade:'Média',rito:'Pregão eletrônico'},
+  {id:'atendimento',titulo:'Acessibilidade das unidades de atendimento',numero:'DEMO-2026/0052',fase:0,estado:'No prazo',tom:'neutro',data:'15 dez',avanço:24,requisitante:'Coordenação de Atendimento',tecnica:'Coordenação de Engenharia',local:'Coordenação de Atendimento',ato:'Estudo técnico preliminar',desde:'2 dez',prioridade:'Alta',complexidade:'Alta',rito:'Concorrência'},
+  {id:'limpeza',titulo:'Serviços de limpeza predial',numero:'DEMO-2026/0029',fase:3,estado:'No prazo',tom:'info',data:'18 dez',avanço:81,requisitante:'Coordenação de Logística',tecnica:'Equipe de serviços prediais',local:'NULIC',ato:'Registro da sessão de seleção',desde:'2 dez',prioridade:'Normal',complexidade:'Média',rito:'Pregão eletrônico'},
+  {id:'assinatura',titulo:'Licença de publicação jurídica',numero:'DEMO-2026/0060',fase:4,estado:'No prazo',tom:'neutro',data:'22 dez',avanço:92,requisitante:'Centro de Estudos Jurídicos',tecnica:'Equipe de Gestão do Acervo',local:'NUCONT',ato:'Formalização do instrumento',desde:'26 nov',prioridade:'Normal',complexidade:'Baixa',rito:'Inexigibilidade'}
+];
+const fases = ['Planejamento','Pesquisa de mercado','Análise jurídica','Seleção','Formalização'];
+const pontos = ['Documento de demanda e planejamento','Pesquisa de preços','Manifestação jurídica','Decisão ou sessão de seleção','Instrumento e assinaturas'];
+const orgaos = ['Área requisitante','NUPEMC','ASSJUR','NULIC','NUCONT'];
+const tabelaprecos = [
+  {id:'a',fonte:'Registro de compra A',data:'18 nov',unidade:'Unidade',valor:825},
+  {id:'b',fonte:'Registro de compra B',data:'10 nov',unidade:'Unidade',valor:879},
+  {id:'c',fonte:'Registro de compra C',data:'4 nov',unidade:'Unidade',valor:932},
+  {id:'d',fonte:'Registro de compra D',data:'28 out',unidade:'Caixa com 4',valor:3200}
+];
+const apoio = [
+  ['Legislação','Consulte as referências da modalidade e das etapas da contratação.'],
+  ['Modelos','Encontre modelos de DOD, ETP, Termo de Referência e outros documentos.'],
+  ['Assistentes','Acesse o apoio à elaboração e à revisão dos documentos na ficha da contratação.'],
+  ['Relatórios','Exporte a visão da carteira ou o histórico do processo conforme o recorte de trabalho.']
+];
+const estado = {tela:'inicio',id:'rede',aba:'Resumo',filtro:'todos',consulta:'',passo:2,precos:new Set(['a','b'])};
+const main = document.getElementById('conteudo');
+const brl = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const texto = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badge = p => `<span class="badge ${p.tom}">${p.estado}</span>`;
+const botao = (label,key,classe='quiet') => `<button type="button" class="${classe}" data-go="${key}">${label}</button>`;
+const definicao = pares => `<dl class="definition">${pares.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const barra = (v,rotulo) => `<span class="track" role="meter" aria-label="${rotulo}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><span style="width:${v}%"></span></span>`;
+const areas = p => `<div class="roles"><span><b>Área requisitante</b> · ${p.requisitante}</span><span><b>Área técnica</b> · ${p.tecnica}</span></div>`;
+const atual = () => projetos.find(p=>p.id===estado.id);
+const filtros = {todos:'Todos',vencidos:'Vencidos',atencao:'Requer atenção',prioridade:'Prioridade alta'};
+const titulos = {inicio:'Visão geral',projetos:'Projetos',kanban:'Kanban',precos:'Pesquisa de preços',referencias:'Referências e modelos'};
+function topo(titulo,descricao,extra=''){
+  return `<header class="section-head"><div><h1>${titulo}</h1><p>${descricao}</p></div>${extra}</header>`;
+}
+function abrirProjeto(p,label,classe='text-button'){
+  return `<button type="button" class="${classe}" data-projeto="${p.id}">${label}</button>`;
+}
+function painel(){
+  return `<section class="hero"><div><p class="date">3 de dezembro de 2026</p><h1>Visão geral</h1><p>Veja os prazos que pedem atenção, onde cada processo está e qual entrega vem a seguir.</p></div>${botao('Abrir carteira de projetos','projetos','light-button')}</section>
+  <div class="metrics">
+    <button type="button" class="metric" data-filtro-ir="todos"><span>Contratações em curso</span><strong>${projetos.length}</strong><small>Abrir projetos</small></button>
+    <button type="button" class="metric late" data-filtro-ir="vencidos"><span>Prazos vencidos</span><strong>${projetos.filter(p=>p.tom==='alerta').length}</strong><small>Ver prazos e pendências</small></button>
+    <button type="button" class="metric" data-filtro-ir="prioridade"><span>Prioridade alta</span><strong>${projetos.filter(p=>p.prioridade==='Alta').length}</strong><small>Ver projetos prioritários</small></button>
+  </div>
+  <div class="grid">
+    <section class="panel"><header class="panel-head"><h2>Próximas providências</h2>${botao('Ver Kanban','kanban','text-button')}</header>
+      <ul class="action-list">${projetos.slice(0,3).map(p=>`<li><button type="button" class="action" data-projeto="${p.id}"><span><span class="action-title">${p.titulo}</span><small>${p.local} · ${p.ato}</small></span>${badge(p)}</button></li>`).join('')}</ul>
+    </section>
+    <section class="panel"><header class="panel-head"><h2>Carteira por etapa</h2></header>
+      <div class="lanes-mini">${fases.map((fase,i)=>{const n=projetos.filter(p=>p.fase===i).length;return `<div class="lane-mini"><span>${fase}</span>${barra(n/projetos.length*100,'Proporção em '+fase)}<strong>${n}</strong></div>`;}).join('')}</div>
+    </section>
+  </div>`;
+}
+function card(p,compacto=false){
+  return abrirProjeto(p,`<span class="project-row"><small>${p.numero}</small>${badge(p)}</span><strong class="project-name">${p.titulo}</strong><small>${p.local} · ${p.ato}</small>${compacto ? '' : barra(p.avanço,'Avanço do exemplo')}`,'panel project');
+}
+function listaProjetos(){
+  const normalizar = v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const q = normalizar(estado.consulta.trim());
+  const itens = projetos.filter(p=>(estado.filtro!=='atencao'||['alerta','atencao'].includes(p.tom))
+    &&(estado.filtro!=='vencidos'||p.tom==='alerta')
+    &&(estado.filtro!=='prioridade'||p.prioridade==='Alta')
+    &&normalizar(p.titulo+' '+p.numero+' '+p.local).includes(q));
+  document.getElementById('lista').innerHTML=itens.length?itens.map(p=>card(p)).join(''):'<p class="empty">Nenhum projeto corresponde à busca.</p>';
+  document.getElementById('total').textContent=itens.length+' de '+projetos.length+' projetos';
+}
+function carteira(){
+  return topo('Projetos','Localize o processo pelo objeto, número ou área atual.')
+  +`<div class="toolbar"><input id="busca" type="search" value="${texto(estado.consulta)}" placeholder="Buscar objeto, processo ou área" aria-label="Buscar projeto">
+    ${Object.entries(filtros).map(([k,v])=>`<button type="button" class="filter" data-filtro="${k}" aria-pressed="${estado.filtro===k}">${v}</button>`).join('')}</div>
+  <p class="section-note" id="total" role="status"></p><div class="projects" id="lista"></div>`;
+}
+function kanban(){
+  return topo('Kanban','Abra um cartão para ver a próxima entrega e a situação do processo.')
+    +`<div class="board" tabindex="0" aria-label="Quadro de etapas">${fases.map((fase,i)=>{
+      const itens=projetos.filter(p=>p.fase===i);
+      return `<section class="lane"><h2>${fase} <span class="badge neutro">${itens.length}</span></h2>
+        ${itens.map(p=>card(p,true)+`<details class="lane-context"><summary>Áreas da contratação</summary>${areas(p)}</details>`).join('')}</section>`;
+    }).join('')}</div>`;
+}
+function gantt(p){
+  const planos = [[0,24],[22,24],[43,16],[55,26],[79,19]];
+  return `<section class="panel"><header class="panel-head"><h2>Previsão e realização</h2><span class="badge neutro">${p.rito}</span></header>
+    <div class="gantt-scroll" tabindex="0" aria-label="Linha do tempo do exemplo">
+      <div class="gantt">
+        <div class="gantt-row"><span></span><div class="week"><span>16 nov</span><span>23 nov</span><span>30 nov</span><span>7 dez</span></div></div>
+        ${fases.map((fase,i)=>{const [de,tamanho]=planos[i];const real=i<=p.fase?Math.min(tamanho,Math.max(5,55-de)):0;
+          return `<div class="gantt-row"><div class="gantt-label">${fase}<small>${i<p.fase?'Concluída':i===p.fase?'Em andamento':'Prevista'}</small></div>
+            <div class="timeline"><span title="Previsto" class="bar${i>p.fase?' next':''}" style="--from:${de}%;--width:${tamanho}%"></span>
+            ${real?`<span title="Realizado" class="bar real${i===p.fase&&p.tom==='alerta'?' alerta':''}" style="--from:${de}%;--width:${real}%"></span>`:''}<span class="guide" title="Data de referência, 3 de dezembro"></span></div></div>`;
+        }).join('')}
+      </div>
+    </div><div class="legend"><span>Previsto</span><span style="--key:#156b55">Realizado</span><span style="--key:#b65742">Em atraso</span></div>
+  </section>`;
+}
+function tramitacao(p){
+  const rotulo = i => i===p.fase?p.local:i===0?p.requisitante:orgaos[i];
+  return `<div class="grid">
+    <section class="panel"><header class="panel-head"><h2>Percurso do processo</h2></header><div class="rail">
+      ${fases.map((fase,i)=>`<button type="button" class="node ${i===p.fase?'now':''}" data-passo="${i}" aria-pressed="${estado.passo===i}">
+        <span class="node-icon" aria-hidden="true">${i<p.fase?'✓':i===p.fase?'●':'○'}</span><span><b>${fase}</b><small>${rotulo(i)}</small></span>
+        ${i===p.fase?'<span class="badge">Área atual</span>':''}</button>`).join('')}
+    </div></section>
+    <section class="panel details" id="etapa"><header class="panel-head"><h2>${rotulo(estado.passo)}</h2></header>
+      <p>${estado.passo===p.fase?p.ato:pontos[estado.passo]}</p>
+      ${definicao([['Situação',estado.passo===p.fase?'Área com o processo':estado.passo<p.fase?'Etapa já percorrida':'Área prevista no fluxo'],...(estado.passo===p.fase?[['Na área desde',p.desde]]:[])])}</section>
+  </div>`;
+}
+function ficha(){
+  const p=atual();
+  return `${botao('Voltar aos projetos','projetos','text-button')}<div class="project-head"><small>${p.numero}</small><h1>${p.titulo}</h1><p>${p.rito} · Prioridade ${p.prioridade.toLowerCase()} · Complexidade ${p.complexidade.toLowerCase()}</p>${areas(p)}</div>
+  <div class="tabs" role="group" aria-label="Visões do projeto">${['Resumo','Cronograma','Tramitação','Preços'].map(a=>`<button type="button" class="tab" data-aba="${a}" aria-pressed="${estado.aba===a}">${a}</button>`).join('')}</div>
+  <div id="projeto-aba" class="swap">${estado.aba==='Cronograma'?gantt(p):estado.aba==='Tramitação'?tramitacao(p):estado.aba==='Preços'?precos(true):`<div class="grid">
+    <section class="panel"><header class="panel-head"><h2>Próxima entrega</h2>${badge(p)}</header>${definicao([['Documento ou ato',p.ato],['Área atual',p.local],['Prazo da contratação',p.data]])}
+      <div class="section-end"><button type="button" class="strong-button" data-aba="Tramitação">Ver tramitação</button></div></section>
+    <section class="panel"><header class="panel-head"><h2>Avanço do processo</h2><span class="badge neutro">${p.avanço}%</span></header>${barra(p.avanço,'Avanço do exemplo')}<p class="section-end muted">Etapa atual · ${fases[p.fase]}</p></section>
+  </div>`}</div>`;
+}
+function precos(naFicha=false){
+  if(naFicha && atual().id!=='mobilia') return '<p class="empty">Este projeto de exemplo ainda não tem uma amostra de preços.</p>';
+  return (naFicha?'':topo('Pesquisa de preços','Revise a amostra mantendo a decisão e o resultado na mesma tela.'))
+  +`<section class="panel"><header class="panel-head"><h2>Amostra de mobiliário</h2><span class="badge neutro">Cotações fictícias</span></header>
+  <p class="section-note">Marque os registros comparáveis para calcular a mediana por unidade.</p>
+  <div class="table-scroll"><table><thead><tr><th>Incluir</th><th>Registro</th><th>Data</th><th>Unidade</th><th>Preço</th></tr></thead>
+    <tbody>${tabelaprecos.map(p=>`<tr><td><input class="price-check" type="checkbox" aria-label="Incluir ${p.fonte}" data-preco="${p.id}" ${estado.precos.has(p.id)?'checked':''}></td>
+    <td>${p.fonte}</td><td>${p.data}</td><td>${p.unidade}</td><td class="amount">${brl.format(p.valor)}</td></tr>`).join('')}</tbody></table></div>
+  <p id="amostra" class="selection" role="status"></p></section>`;
+}
+function resumoPrecos(){
+  const el=document.getElementById('amostra');
+  if(!el) return;
+  const escolhidos=tabelaprecos.filter(p=>estado.precos.has(p.id));
+  const unidades=new Set(escolhidos.map(p=>p.unidade));
+  if(!escolhidos.length){el.textContent='Selecione os preços que devem entrar na amostra.';return;}
+  if(unidades.size>1){el.textContent='A amostra tem unidades diferentes. Selecione uma unidade por vez.';return;}
+  const valores=escolhidos.map(p=>p.valor).sort((a,b)=>a-b), n=valores.length;
+  const mediana=(valores[Math.floor((n-1)/2)]+valores[Math.floor(n/2)])/2;
+  el.textContent=`${n} ${n===1?'preço incluído':'preços incluídos'} · Mediana de ${brl.format(mediana)}${n<3?' · Amostra com menos de 3 preços':''}`;
+}
+function referencias(){
+  return topo('Referências e modelos','Materiais de apoio organizados por finalidade.')
+  +`<section class="panel library-list">${apoio.map(([titulo,visao])=>`<details><summary>${titulo}</summary><p>${visao}</p></details>`).join('')}</section>`;
+}
+function desenhar(foco){
+  const visoes={inicio:painel,projetos:carteira,kanban,projeto:ficha,precos,referencias};
+  document.getElementById('local').textContent=estado.tela==='projeto'?'Projetos · Ficha':titulos[estado.tela];
+  document.querySelectorAll('.nav-button').forEach(btn=>{
+    if(btn.dataset.go===(estado.tela==='projeto'?'projetos':estado.tela)) btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
+  });
+  main.innerHTML=`<div class="${foco?.key==='passo'?'':'swap'}">${visoes[estado.tela]()}</div>`;
+  if(estado.tela==='projetos') listaProjetos();
+  resumoPrecos();
+  if(foco){
+    [...main.querySelectorAll(`[data-${foco.key}]`)].find(b=>b.dataset[foco.key]===String(foco.value))?.focus({preventScroll:true});
+  }else{
+    main.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
+}
+function tela(nome, manterFiltro=false){
+  estado.tela=nome;
+  if(nome==='projetos'&&!manterFiltro){estado.filtro='todos';estado.consulta='';}
+  document.getElementById('menu').classList.remove('open');
+  document.querySelector('.toggle').setAttribute('aria-expanded','false');
+  desenhar();
+}
+document.querySelector('.toggle').onclick=evento=>{
+  const aberto=document.getElementById('menu').classList.toggle('open');
+  evento.currentTarget.setAttribute('aria-expanded',String(aberto));
+};
+document.addEventListener('click',evento=>{
+  const btn=evento.target.closest('button');
+  if(!btn) return;
+  const alvo=btn.dataset;
+  if(alvo.go) tela(alvo.go);
+  if(alvo.filtroIr){estado.filtro=alvo.filtroIr;estado.consulta='';tela('projetos',true);}
+  if(alvo.projeto){
+    estado.id=alvo.projeto;
+    estado.aba='Resumo';
+    estado.passo=atual().fase;
+    tela('projeto');
+  }
+  if(alvo.filtro){
+    estado.filtro=alvo.filtro;
+    main.querySelectorAll('[data-filtro]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    listaProjetos();
+  }
+  if(alvo.aba){estado.aba=alvo.aba;desenhar({key:'aba',value:alvo.aba});}
+  if(alvo.passo!==undefined){estado.passo=Number(alvo.passo);desenhar({key:'passo',value:alvo.passo});}
+});
+main.addEventListener('input',evento=>{
+  const input=evento.target;
+  if(input.id==='busca'){estado.consulta=input.value;listaProjetos();}
+  if(input.dataset.preco){
+    if(input.checked) estado.precos.add(input.dataset.preco);
+    else estado.precos.delete(input.dataset.preco);
+    resumoPrecos();
+  }
+});
+desenhar();
+</script>
+</body>
+</html>
