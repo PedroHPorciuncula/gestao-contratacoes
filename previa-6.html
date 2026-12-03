@@ -148,6 +148,22 @@ th{color:#49605a;font-weight:680}
 @media(max-width:1000px){.layout{grid-template-columns:200px minmax(0,1fr)}.side{padding:24px 10px}.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.layout{display:block}.side{display:none;position:static;min-height:0;padding:15px;gap:15px}.side.open{display:flex}.nav-group{margin-bottom:7px}.side-foot{display:none}.top{height:53px}.toggle{display:inline-flex;margin-right:6px}.content{padding-top:18px}.hero{align-items:flex-start;flex-direction:column;gap:16px}.metrics{gap:6px}.metric{padding:10px 8px;min-height:98px}.metric span{font-size:.76rem}.metric small{display:none}.metric strong{font-size:1.63rem}.panel{padding:13px}.projects{grid-template-columns:1fr}.project-row small{font-size:.77rem}.board .panel{padding:10px}.action{gap:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.metric:hover,.project:hover{transform:none}}
+.cadastro-acoes{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.hero .cadastro-acoes{max-width:230px;justify-content:flex-start}
+dialog{width:min(650px,94vw);max-height:90dvh;border:0;border-radius:18px;padding:clamp(17px,4vw,29px);color:var(--ink);box-shadow:0 18px 65px #09281f40}
+dialog::backdrop{background:#102d297a}
+dialog[open]{animation:enter .2s ease-out}
+dialog .field{display:grid;gap:5px;font-weight:650;font-size:.9rem;min-width:0}
+dialog input,dialog select{min-width:0;width:100%;font-weight:400}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:13px;margin:16px 0}
+.largo{grid-column:1/-1}
+.aviso{background:#edf5f1;padding:12px;border-radius:9px;font-size:.9rem;margin:12px 0}
+.aviso a{font-weight:650}
+.revisao{max-height:35vh;overflow:auto;overflow-wrap:anywhere}
+.revisao li{padding:9px 0;border-bottom:1px solid var(--line)}
+.revisao ul{list-style:none;margin:0;padding:0}
+.erro{color:var(--red)}
+.project,.project-head,.definition,.action,.roles{overflow-wrap:anywhere;min-width:0}
 </style>
 </head>
 <body>
@@ -169,10 +185,12 @@ th{color:#49605a;font-weight:680}
   <div class="side-foot"><a href="./#projetos">Voltar ao sistema 5.15</a></div>
 </aside>
 <div class="workspace">
-  <header class="top"><div><button type="button" class="quiet toggle" aria-expanded="false" aria-controls="menu">Menu</button><span class="path" id="local">Início</span></div><span class="demo">Dados fictícios</span></header>
+  <header class="top"><div><button type="button" class="quiet toggle" aria-expanded="false" aria-controls="menu">Menu</button><span class="path" id="local">Início</span></div><span class="demo">Ambiente de demonstração</span></header>
   <main class="content" id="conteudo" tabindex="-1"></main>
 </div>
 </div>
+<dialog id="cadastro" aria-labelledby="tituloCadastro"></dialog>
+<script src="project-import.js?v=6-preview-1"></script>
 <script>
 'use strict';
 const projetos = [
@@ -205,7 +223,11 @@ const badge = p => `<span class="badge ${p.tom}">${p.estado}</span>`;
 const botao = (label,key,classe='quiet') => `<button type="button" class="${classe}" data-go="${key}">${label}</button>`;
 const definicao = pares => `<dl class="definition">${pares.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const barra = (v,rotulo) => `<span class="track" role="meter" aria-label="${rotulo}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><span style="width:${v}%"></span></span>`;
-const areas = p => `<div class="roles"><span><b>Área requisitante</b> · ${p.requisitante}</span><span><b>Área técnica</b> · ${p.tecnica}</span></div>`;
+const areas = p => `<div class="roles"><span><b>Área requisitante</b> · ${texto(p.requisitante)}</span><span><b>Área técnica</b> · ${texto(p.tecnica)}</span></div>`;
+const acoesCadastro = (destaque=false) => `<div class="cadastro-acoes">
+  <button type="button" class="${destaque?'light-button':'strong-button'}" data-cadastro="individual">Novo projeto</button>
+  <button type="button" class="quiet" data-cadastro="planilha">Importar planilha</button>
+</div>`;
 const atual = () => projetos.find(p=>p.id===estado.id);
 const filtros = {todos:'Todos',vencidos:'Vencidos',atencao:'Requer atenção',prioridade:'Prioridade alta'};
 const titulos = {inicio:'Visão geral',projetos:'Projetos',kanban:'Kanban',precos:'Pesquisa de preços',referencias:'Referências e modelos'};
@@ -216,7 +238,7 @@ function abrirProjeto(p,label,classe='text-button'){
   return `<button type="button" class="${classe}" data-projeto="${p.id}">${label}</button>`;
 }
 function painel(){
-  return `<section class="hero"><div><p class="date">3 de dezembro de 2026</p><h1>Visão geral</h1><p>Veja os prazos que pedem atenção, onde cada processo está e qual entrega vem a seguir.</p></div>${botao('Abrir carteira de projetos','projetos','light-button')}</section>
+  return `<section class="hero"><div><p class="date">3 de dezembro de 2026</p><h1>Visão geral</h1><p>Veja os prazos que pedem atenção, onde cada processo está e qual entrega vem a seguir.</p></div>${acoesCadastro(true)}</section>
   <div class="metrics">
     <button type="button" class="metric" data-filtro-ir="todos"><span>Contratações em curso</span><strong>${projetos.length}</strong><small>Abrir projetos</small></button>
     <button type="button" class="metric late" data-filtro-ir="vencidos"><span>Prazos vencidos</span><strong>${projetos.filter(p=>p.tom==='alerta').length}</strong><small>Ver prazos e pendências</small></button>
@@ -224,7 +246,7 @@ function painel(){
   </div>
   <div class="grid">
     <section class="panel"><header class="panel-head"><h2>Próximas providências</h2>${botao('Ver Kanban','kanban','text-button')}</header>
-      <ul class="action-list">${projetos.slice(0,3).map(p=>`<li><button type="button" class="action" data-projeto="${p.id}"><span><span class="action-title">${p.titulo}</span><small>${p.local} · ${p.ato}</small></span>${badge(p)}</button></li>`).join('')}</ul>
+      <ul class="action-list">${projetos.filter(p=>!p.dados).slice(0,3).map(p=>`<li><button type="button" class="action" data-projeto="${p.id}"><span><span class="action-title">${texto(p.titulo)}</span><small>${texto(p.local)} · ${texto(p.ato)}</small></span>${badge(p)}</button></li>`).join('')}</ul>
     </section>
     <section class="panel"><header class="panel-head"><h2>Carteira por etapa</h2></header>
       <div class="lanes-mini">${fases.map((fase,i)=>{const n=projetos.filter(p=>p.fase===i).length;return `<div class="lane-mini"><span>${fase}</span>${barra(n/projetos.length*100,'Proporção em '+fase)}<strong>${n}</strong></div>`;}).join('')}</div>
@@ -232,7 +254,7 @@ function painel(){
   </div>`;
 }
 function card(p,compacto=false){
-  return abrirProjeto(p,`<span class="project-row"><small>${p.numero}</small>${badge(p)}</span><strong class="project-name">${p.titulo}</strong><small>${p.local} · ${p.ato}</small>${compacto ? '' : barra(p.avanço,'Avanço do exemplo')}`,'panel project');
+  return abrirProjeto(p,`<span class="project-row"><small>${texto(p.numero)}</small>${badge(p)}</span><strong class="project-name">${texto(p.titulo)}</strong><small>${texto(p.local)} · ${texto(p.ato)}</small>${compacto ? '' : barra(p.avanço,'Avanço do exemplo')}`,'panel project');
 }
 function listaProjetos(){
   const normalizar = v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
@@ -245,7 +267,7 @@ function listaProjetos(){
   document.getElementById('total').textContent=itens.length+' de '+projetos.length+' projetos';
 }
 function carteira(){
-  return topo('Projetos','Localize o processo pelo objeto, número ou área atual.')
+  return topo('Projetos','Localize o processo pelo objeto, número ou área atual.',acoesCadastro())
   +`<div class="toolbar"><input id="busca" type="search" value="${texto(estado.consulta)}" placeholder="Buscar objeto, processo ou área" aria-label="Buscar projeto">
     ${Object.entries(filtros).map(([k,v])=>`<button type="button" class="filter" data-filtro="${k}" aria-pressed="${estado.filtro===k}">${v}</button>`).join('')}</div>
   <p class="section-note" id="total" role="status"></p><div class="projects" id="lista"></div>`;
@@ -260,7 +282,7 @@ function kanban(){
 }
 function gantt(p){
   const planos = [[0,24],[22,24],[43,16],[55,26],[79,19]];
-  return `<section class="panel"><header class="panel-head"><h2>Previsão e realização</h2><span class="badge neutro">${p.rito}</span></header>
+  return `<section class="panel"><header class="panel-head"><h2>Previsão e realização</h2><span class="badge neutro">${texto(p.rito)}</span></header>
     <div class="gantt-scroll" tabindex="0" aria-label="Linha do tempo do exemplo">
       <div class="gantt">
         <div class="gantt-row"><span></span><div class="week"><span>16 nov</span><span>23 nov</span><span>30 nov</span><span>7 dez</span></div></div>
@@ -288,7 +310,8 @@ function tramitacao(p){
 }
 function ficha(){
   const p=atual();
-  return `${botao('Voltar aos projetos','projetos','text-button')}<div class="project-head"><small>${p.numero}</small><h1>${p.titulo}</h1><p>${p.rito} · Prioridade ${p.prioridade.toLowerCase()} · Complexidade ${p.complexidade.toLowerCase()}</p>${areas(p)}</div>
+  if(p.dados) return fichaCadastrada(p);
+  return `${botao('Voltar aos projetos','projetos','text-button')}<div class="project-head"><small>${texto(p.numero)}</small><h1>${texto(p.titulo)}</h1><p>${texto(p.rito)} · Prioridade ${p.prioridade.toLowerCase()} · Complexidade ${p.complexidade.toLowerCase()}</p>${areas(p)}</div>
   <div class="tabs" role="group" aria-label="Visões do projeto">${['Resumo','Cronograma','Tramitação','Preços'].map(a=>`<button type="button" class="tab" data-aba="${a}" aria-pressed="${estado.aba===a}">${a}</button>`).join('')}</div>
   <div id="projeto-aba" class="swap">${estado.aba==='Cronograma'?gantt(p):estado.aba==='Tramitação'?tramitacao(p):estado.aba==='Preços'?precos(true):`<div class="grid">
     <section class="panel"><header class="panel-head"><h2>Próxima entrega</h2>${badge(p)}</header>${definicao([['Documento ou ato',p.ato],['Área atual',p.local],['Prazo da contratação',p.data]])}
@@ -353,6 +376,7 @@ document.addEventListener('click',evento=>{
   const btn=evento.target.closest('button');
   if(!btn) return;
   const alvo=btn.dataset;
+  if(alvo.cadastro) abrirCadastro(alvo.cadastro);
   if(alvo.go) tela(alvo.go);
   if(alvo.filtroIr){estado.filtro=alvo.filtroIr;estado.consulta='';tela('projetos',true);}
   if(alvo.projeto){
@@ -378,6 +402,154 @@ main.addEventListener('input',evento=>{
     resumoPrecos();
   }
 });
+const cadastro = document.getElementById('cadastro');
+const configuracao = {
+  phases: ['Planejamento','Pesquisa de mercado','Fase externa'],
+  stages: [
+    ['dod','DOD',0], ['etp','ETP',0], ['tr','TR / Mapa de riscos',0],
+    ['pesquisa','Pesquisa de mercado',1], ['reserva','Reserva orçamentária',1],
+    ['minuta','Minuta de edital e contrato',1], ['juridico','Análise jurídica',1],
+    ['publicacao','Publicação do edital',2], ['esclarecimento','Esclarecimento / Impugnação',2],
+    ['pregao','Pregão',2], ['propostas','Análise das propostas',2], ['habilitacao','Habilitação',2],
+    ['recurso','Recurso',2], ['adjudicacao','Adjudicação',2], ['homologacao','Homologação',2],
+    ['empenho','Empenho',2], ['assinaturas','Coleta de assinaturas',2]
+  ].map(([key,nome,fase])=>({key,nome,fase})),
+  defaultStage: ['dod','pesquisa','esclarecimento'],
+  tasks: [],
+  pncpParse: valor => /\d{14}(?:\/\d{4}\/\d+|-\d-\d+\/\d{4})/.test(valor) ? valor : null
+};
+let carregamentoExcel;
+function carregarExcel(){
+  if(!carregamentoExcel) carregamentoExcel=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    script.onload=()=>resolve(window.ExcelJS);
+    script.onerror=()=>{
+      carregamentoExcel=null;
+      reject(Error('Não foi possível carregar o leitor de Excel. Confira a conexão e tente novamente.'));
+    };
+    document.head.append(script);
+  });
+  return carregamentoExcel;
+}
+function fichaCadastrada(p){
+  const d=p.dados;
+  const campos=[['Etapa',p.ato],['Tipo de objeto',d.kind],['Regime ou modalidade',d.regime],
+    ['Responsável',d.responsible],['Início',dataCurta(d.start)],['Prazo',dataCurta(d.deadline)],
+    ['Observações',d.notes],['Referência PNCP',d.pncp]];
+  return `${botao('Voltar aos projetos','projetos','text-button')}
+    <header class="project-head"><small>${texto(p.numero)}</small><h1>${texto(p.titulo)}</h1>${areas(p)}</header>
+    <p class="aviso">Cadastro de demonstração. Os dados ficam nesta página até você recarregá-la ou fechá-la.</p>
+    <section class="panel">${definicao(campos.filter(([,v])=>v).map(([k,v])=>[k,texto(v)]))}</section>`;
+}
+function dataCurta(data){return data ? data.split('-').reverse().join('/') : '';}
+function adicionarProjeto(dados){
+  const etapa=configuracao.stages.find(e=>e.key===dados.etapa);
+  const fase=['empenho','assinaturas'].includes(dados.etapa)?4:dados.phase===2?3:dados.etapa==='juridico'?2:dados.phase;
+  projetos.unshift({
+    id:crypto.randomUUID(),dados,titulo:dados.name,numero:dados.number,fase,
+    estado:'Demonstração',tom:'neutro',avanço:0,local:'Área atual a informar',
+    ato:etapa.nome,requisitante:dados.areaRequisitante||'A definir',tecnica:dados.areaTecnica||'A definir'
+  });
+}
+function abrirCadastro(modo){
+  const individual=modo==='individual';
+  cadastro.innerHTML=`<header class="panel-head"><h2 id="tituloCadastro">${individual?'Novo projeto':'Importar planilha'}</h2>
+    <button type="button" class="quiet" id="fecharCadastro">Fechar</button></header>
+    <p class="aviso">Teste com dados fictícios. Os cadastros desta prévia duram até fechar ou recarregar a página.
+    <a href="./#projetos">Abrir o sistema para cadastrar de forma permanente</a>.</p>
+    ${individual?`<form id="formProjeto">
+      <p class="muted">Processo e objeto são obrigatórios.</p>
+      <div class="campos">
+        <label class="field largo">Processo<input name="number" required maxlength="150" autofocus></label>
+        <label class="field largo">Objeto<input name="name" required maxlength="2000"></label>
+        <label class="field">Área requisitante<input name="areaRequisitante" maxlength="120"></label>
+        <label class="field">Área técnica<input name="areaTecnica" maxlength="120"></label>
+        <label class="field">Tipo de objeto<select name="kind">${['Serviços','Bens','Obras','Outros'].map(v=>`<option>${v}</option>`).join('')}</select></label>
+        <label class="field">Etapa<select name="etapa">${configuracao.stages.map(e=>`<option value="${e.key}">${e.nome}</option>`).join('')}</select></label>
+        <label class="field">Responsável<input name="responsible" maxlength="200"></label>
+        <label class="field">Regime ou modalidade<input name="regime" maxlength="300"></label>
+        <label class="field">Data de início<input type="date" name="start" min="1900-01-01" max="2100-12-31"></label>
+        <label class="field">Prazo<input type="date" name="deadline" min="1900-01-01" max="2100-12-31"></label>
+      </div><button class="strong-button" type="submit">Adicionar à prévia</button>
+    </form>`:`<p>Preencha a aba Contratações, com uma linha por projeto. Processo e Objeto são obrigatórios.</p>
+      <div class="toolbar"><button type="button" class="quiet" id="baixarModelo">Baixar planilha padrão</button></div>
+      <label class="field">Selecionar planilha Excel (.xlsx)<input type="file" id="arquivo" accept=".xlsx"></label>
+      <small>Até 500 projetos por arquivo e 5 MB.</small>`}
+    <p class="section-end" id="avisoCadastro" role="status"></p>
+    <div class="revisao" id="revisao"></div>
+    <button class="strong-button section-end" id="confirmarLote" hidden>Confirmar importação</button>`;
+  cadastro.querySelector('#fecharCadastro').onclick=()=>cadastro.close();
+  const aviso=cadastro.querySelector('#avisoCadastro');
+  if(individual){
+    cadastro.querySelector('form').onsubmit=evento=>{
+      evento.preventDefault();
+      const d=Object.fromEntries([...new FormData(evento.currentTarget)].map(([k,v])=>[k,v.trim()]));
+      const chave=projectSheet.processKey(d.number);
+      aviso.className='section-end erro';
+      if(!chave||!d.name){aviso.textContent='Preencha o número do processo e o objeto.';return;}
+      if(projetos.some(p=>projectSheet.processKey(p.numero)===chave)){aviso.textContent='Este processo já está na prévia.';return;}
+      if(d.start&&d.deadline&&d.start>d.deadline){aviso.textContent='O prazo deve ser igual ou posterior ao início.';return;}
+      d.phase=configuracao.stages.find(e=>e.key===d.etapa).fase;
+      adicionarProjeto(d);
+      cadastro.close();
+      tela('projetos');
+    };
+  }else configurarPlanilha(aviso);
+  cadastro.showModal();
+}
+function configurarPlanilha(aviso){
+  const baixar=cadastro.querySelector('#baixarModelo');
+  const arquivo=cadastro.querySelector('#arquivo');
+  const revisao=cadastro.querySelector('#revisao');
+  const confirmar=cadastro.querySelector('#confirmarLote');
+  let leitura=0;
+  baixar.onclick=async()=>{
+    baixar.disabled=true;
+    try{
+      const modelo=projectSheet.template(await carregarExcel(),configuracao);
+      const url=URL.createObjectURL(new Blob([await modelo.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='modelo-contratacoes.xlsx';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }catch(erro){aviso.textContent=erro.message;}
+    finally{baixar.disabled=false;}
+  };
+  arquivo.onchange=async()=>{
+    const rodada=++leitura;
+    const file=arquivo.files[0];
+    confirmar.hidden=true;
+    confirmar.onclick=null;
+    revisao.replaceChildren();
+    aviso.textContent='';
+    if(!file)return;
+    aviso.textContent='Conferindo a planilha…';
+    try{
+      if(!/\.xlsx$/i.test(file.name)||!file.size||file.size>5*1024*1024)throw Error('Escolha uma planilha .xlsx de até 5 MB.');
+      const bytes=await file.arrayBuffer();
+      projectSheet.checkArchive(bytes);
+      const Excel=await carregarExcel();
+      const livro=new Excel.Workbook();
+      await livro.xlsx.load(bytes,{ignoreNodes:['mergeCells','drawing','picture','dataValidations','conditionalFormatting']});
+      if(rodada!==leitura)return;
+      const linhas=projectSheet.parse(livro,projetos.map(p=>({number:p.numero})),configuracao);
+      const validas=linhas.filter(l=>!l.errors.length);
+      aviso.textContent=`Confira antes de importar. ${validas.length} de ${linhas.length} linhas podem ser adicionadas.`;
+      revisao.innerHTML='<ul>'+linhas.map(l=>`<li><b>Linha ${l.line} · ${texto(l.number)}</b><br>${texto(l.name)}
+        <br>${l.errors.length?`<span class="erro">${texto(l.errors.join(' '))}</span>`:'Pronta para importar'}</li>`).join('')+'</ul>';
+      confirmar.hidden=!validas.length;
+      confirmar.textContent='Confirmar importação ('+validas.length+')';
+      confirmar.onclick=()=>{
+        confirmar.disabled=true;
+        for(const linha of [...validas].reverse())adicionarProjeto(linha.project);
+        cadastro.close();
+        tela('projetos');
+      };
+    }catch(erro){if(rodada===leitura)aviso.textContent=erro.message;}
+  };
+}
 desenhar();
 </script>
 </body>
