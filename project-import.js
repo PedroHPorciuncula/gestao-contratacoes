@@ -1,6 +1,6 @@
 // Importação de novos projetos. A leitura fica no navegador; só os dados confirmados são enviados.
 const projectSheet = (() => {
-  const headers = ['Processo', 'Objeto', 'Tipo de objeto', 'Fase', 'Etapa', 'Responsável', 'Data de início', 'Prazo', 'Regime jurídico / modalidade', 'Observações', 'Referência PNCP', 'Área requisitante', 'Área técnica'];
+  const headers = ['Processo', 'Objeto', 'Tipo de objeto', 'Fase', 'Etapa', 'Responsável', 'Data de início', 'Prazo', 'Regime jurídico', 'Observações', 'Referência PNCP', 'Área requisitante', 'Área técnica', 'Modalidade ou contratação direta'];
   const limit = 500;
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   const processKey = value => norm(value).replace(/[^a-z0-9]/g, '');
@@ -36,7 +36,8 @@ const projectSheet = (() => {
     if (!sheet) throw Error('A aba Contratações não foi encontrada. Use a planilha padrão.');
     const columns = new Map();
     sheet.getRow(1).eachCell({ includeEmpty: false }, (cell, col) => {
-      const header = norm(cellValue(cell.value));
+      const rawHeader = norm(cellValue(cell.value));
+      const header = rawHeader === norm('Regime jurídico / modalidade') ? norm('Regime jurídico') : rawHeader;
       if (!header) return;
       if (columns.has(header)) throw Error('Cabeçalho repetido: ' + cell.text);
       if (!headers.some(item => norm(item) === header)) throw Error('Coluna não reconhecida: ' + cell.text + '. Use a planilha padrão.');
@@ -85,11 +86,15 @@ const projectSheet = (() => {
         const reference = get('Referência PNCP', 500);
         const pncp = reference ? config.pncpParse(reference) : null;
         if (reference && !pncp) throw Error('Referência PNCP inválida. Use o link da contratação ou o número de controle.');
+        const rawMode=get('Modalidade ou contratação direta');
+        const modalidade=(config.modalidades||[]).find(v=>norm(v)===norm(rawMode))||'';
+        if(rawMode&&!modalidade)throw Error('Modalidade ou contratação direta inválida. Use a lista do modelo.');
         result.project = {
+          modalidade,
           name: result.name, number: result.number, kind, phase,
           etapa: stage?.key || config.defaultStage[phase],
           start, deadline, responsible: get('Responsável', 200),
-          regime: get('Regime jurídico / modalidade', 300) || 'Lei 14.133/2021',
+          regime: get('Regime jurídico', 300) || 'Lei 14.133/2021',
           areaRequisitante: get('Área requisitante'), areaTecnica: get('Área técnica'),
           notes: get('Observações', 10000),
           status: config.tasks.map(list => list.map(() => 'todo')),
@@ -135,13 +140,17 @@ const projectSheet = (() => {
     const workbook = new Excel.Workbook();
     workbook.creator = 'Gestão de Contratações Públicas';
     const sheet = workbook.addWorksheet('Contratações', { views: [{ state: 'frozen', ySplit: 1 }] });
-    sheet.columns = headers.map((header, i) => ({ header, width: [28, 60, 22, 25, 34, 28, 20, 20, 38, 60, 48, 36, 36][i] }));
-    sheet.autoFilter = 'A1:M501';
+    sheet.columns = headers.map((header, i) => ({ header, width: [28, 60, 22, 25, 34, 28, 20, 20, 38, 60, 48, 36, 36, 38][i] }));
+    sheet.autoFilter = 'A1:N501';
     const options = workbook.addWorksheet('Opções');
     options.addRow(['Tipo de objeto', 'Fase', 'Etapa', 'Fase da etapa']);
     config.stages.forEach((stage, i) => options.addRow([['Serviços', 'Bens', 'Obras', 'Outros'][i] || '', config.phases[i] || '', stage.nome, config.phases[stage.fase]]));
+    const modes=config.modalidades||[];
+    options.getCell('E1').value='Modalidade ou contratação direta';
+    modes.forEach((v,i)=>options.getCell('E'+(i+2)).value=v);
     options.columns.forEach(col => { col.width = 36; });
     const lists = [['C', 'A', 5], ['D', 'B', config.phases.length + 1], ['E', 'C', config.stages.length + 1]];
+    if(modes.length)lists.push(['N','E',modes.length+1]);
     for (let row = 2; row <= 501; row++) {
       for (let col = 1; col <= headers.length; col++) {
         const cell = sheet.getCell(row, col);
@@ -160,10 +169,11 @@ const projectSheet = (() => {
       ['Importar contratações', 'Modelo para cadastro de novos projetos. Uma linha por contratação.'],
       ['Como preencher', 'Preencha a aba Contratações a partir da linha 2. Preserve os cabeçalhos. Máximo de 500 linhas e arquivo de 5 MB.'],
       ['Campos obrigatórios', 'Processo e Objeto. O número do processo deve ser texto, preservando todos os zeros.'],
-      ['Campos opcionais', 'Tipo de objeto: Serviços quando vazio. Fase: Planejamento quando vazia, ou a fase da Etapa informada. Regime jurídico / modalidade: Lei 14.133/2021 quando vazio.'],
+      ['Campos opcionais', 'Tipo de objeto: Serviços quando vazio. Fase: Planejamento quando vazia, ou a fase da Etapa informada. Regime jurídico: Lei 14.133/2021 quando vazio.'],
       ['Fase e etapa', 'Use as listas. A aba Opções mostra a qual fase cada etapa pertence. Quando informar ambas, elas devem ser compatíveis.'],
       ['Datas', 'Use datas do Excel ou texto DD/MM/AAAA. O prazo deve ser igual ou posterior à data de início.'],
       ['Referência PNCP', 'Opcional. Informe o link da contratação ou o número de controle. O vínculo será salvo; consulte Atualizar do PNCP na ficha para trazer os dados publicados.'],
+      ['Modalidade ou contratação direta', 'Use a nova lista para a modalidade, dispensa ou inexigibilidade. Informe a legislação no campo Regime jurídico. Modelos anteriores continuam aceitos.'],
       ['Áreas', 'Informe, se disponíveis, a área requisitante e a área técnica de cada projeto.'],
       ['Duplicidades', 'Processos repetidos na planilha ou já cadastrados serão sinalizados e não serão importados. Projetos existentes não são substituídos.'],
       ['Prévia e confirmação', 'Escolha o arquivo no aplicativo, confira a prévia e confirme o cadastro das linhas válidas. As linhas com erro precisam ser corrigidas e reenviadas.'],
@@ -191,7 +201,7 @@ const projectSheet = (() => {
 })();
 
 let sheetImport = null, sheetBusy = false, sheetRead = 0;
-const sheetConfig = () => ({ phases, stages, tasks, defaultStage, pncpParse });
+const sheetConfig = () => ({ phases, stages, tasks, defaultStage, pncpParse, modalidades:typeof mapaContratacao==='undefined'?[]:mapaContratacao.modalidades });
 
 async function downloadProjectTemplate(button) {
   button.disabled = true;
@@ -229,7 +239,7 @@ function renderSheetPreview() {
   el.hidden = false;
   el.innerHTML = `<h3>Confira a importação</h3><p>${state.rows.length} linha(s): ${valid.length} válida(s), ${errors} com pendências e ${saved} cadastrada(s).</p><p>Somente as linhas válidas serão cadastradas. Confira os dados de cada linha. Todos os checklists iniciarão pendentes.</p><div class="scroll sheettable" tabindex="0" aria-label="Prévia das contratações"><table><thead><tr><th scope="col">Linha</th><th scope="col">Processo</th><th scope="col">Objeto</th><th scope="col">Tipo / fase / etapa</th><th scope="col">Responsável / datas</th><th scope="col">Demais dados</th><th scope="col">Resultado</th></tr></thead><tbody>${state.rows.map(row => {
     const p = row.project;
-    return `<tr><td>${row.line}</td><td>${esc(row.number)}</td><td>${esc(row.name)}</td><td>${p ? `${esc(p.kind)}<br>${esc(phases[p.phase])}<br>${esc(stages.find(stage => stage.key === p.etapa)?.nome)}` : ''}</td><td>${p ? `${esc(p.responsible || 'Sem responsável')}<br>Início: ${esc(p.start || 'não informado')}<br>Prazo: ${esc(p.deadline || 'não informado')}` : ''}</td><td>${p ? `<details><summary>Ver dados</summary><p>Área requisitante: ${esc(p.areaRequisitante || "A definir")}</p><p>Área técnica: ${esc(p.areaTecnica || "A definir")}</p><p>Regime: ${esc(p.regime)}</p><p>Observações: ${esc(p.notes || 'não informadas')}</p><p>PNCP: ${esc(p.pncp ? pncpLink(p.pncp) : 'não informado')}</p></details>` : ''}</td><td class="${row.errors.length ? 'sheeterror' : 'sheetvalid'}">${row.saved ? 'Cadastrado' : row.errors.length ? esc(row.errors.join(' ')) : 'Pronto para cadastrar'}</td></tr>`;
+    return `<tr><td>${row.line}</td><td>${esc(row.number)}</td><td>${esc(row.name)}</td><td>${p ? `${esc(p.kind)}<br>${esc(phases[p.phase])}<br>${esc(stages.find(stage => stage.key === p.etapa)?.nome)}` : ''}</td><td>${p ? `${esc(p.responsible || 'Sem responsável')}<br>Início: ${esc(p.start || 'não informado')}<br>Prazo: ${esc(p.deadline || 'não informado')}` : ''}</td><td>${p ? `<details><summary>Ver dados</summary><p>Área requisitante: ${esc(p.areaRequisitante || "A definir")}</p><p>Área técnica: ${esc(p.areaTecnica || "A definir")}</p><p>Modalidade ou contratação direta: ${esc(p.modalidade||"A definir")}</p><p>Regime: ${esc(p.regime)}</p><p>Observações: ${esc(p.notes || 'não informadas')}</p><p>PNCP: ${esc(p.pncp ? pncpLink(p.pncp) : 'não informado')}</p></details>` : ''}</td><td class="${row.errors.length ? 'sheeterror' : 'sheetvalid'}">${row.saved ? 'Cadastrado' : row.errors.length ? esc(row.errors.join(' ')) : 'Pronto para cadastrar'}</td></tr>`;
   }).join('')}</tbody></table></div><div class="row sheetactions"><button id="sheetconfirm" type="button" onclick="confirmProjectImport()" ${!valid.length && !state.uncertain ? 'disabled' : ''}>${state.uncertain ? 'Verificar salvamento' : `Cadastrar ${valid.length} contratação(ões) válida(s)`}</button><button id="sheetcancel" type="button" class="secondary" onclick="resetProjectImport()" ${state.uncertain ? 'disabled' : ''}>Limpar prévia</button></div>`;
 }
 
