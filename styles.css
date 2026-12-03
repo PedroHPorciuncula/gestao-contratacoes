@@ -20,3 +20,8 @@ body{background:#eef4ef}header{padding:20px 28px}main{max-width:1500px}#metrics{
 .areas-projeto dt { font-size: 12px; font-weight: 700; }
 .areas-projeto dd { margin: 0; }
 .mp > .areas-projeto { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+
+.market-unit-note:not(:empty) { display: block; min-width: 150px; margin-top: 4px; color: #852c25; }
+.market-unit-fields { min-width: 210px; }
+.market-unit-fields label { display: block; font-size: 12px; }
+.market-unit-fields input { font-size: 14px; }
