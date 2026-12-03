@@ -342,7 +342,7 @@ async function confirmProjectImport() {
 }
 
 // Descarta prévias ao trocar de conta; impede sair enquanto há uma gravação sem confirmação.
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && typeof logout === 'function') {
   window.addEventListener('beforeunload', event => {
     if (sheetImport?.uncertain) { event.preventDefault(); event.returnValue = ''; }
   });
