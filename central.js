@@ -378,7 +378,7 @@ function management(){
  const rows=projects.filter(p=>filters.every(f=>f.fn(p))),known=rows.filter(p=>value(p)!==null),sum=a=>a.reduce((s,p)=>s+value(p),0);
  const completed=rows.flatMap(tasksDone),onTime=completed.filter(a=>a.realFim<=a.fim).length;
  let charts='';
- if(page===0)charts=card('Carteira por etapa',funnel(rows),'Distribuição atual na ordem do Kanban. Cada projeto aparece uma vez.')+card('Modalidade ou contratação direta informado',donut(rows,mode))+card('Inícios por mês',trend(rows),'Meses com início informado. '+rows.filter(p=>!p.start).length+' sem data.')+card('Áreas requisitantes',bars(rows,req));
+ if(page===0)charts=card('Carteira por etapa',funnel(rows),'Distribuição atual na ordem do Kanban. Cada projeto aparece uma vez.')+card('Modalidade ou contratação direta',donut(rows,mode))+card('Inícios por mês',trend(rows),'Meses com início informado. '+rows.filter(p=>!p.start).length+' sem data.')+card('Áreas requisitantes',bars(rows,req));
  if(page===1){
  const durations=rows.flatMap(p=>(p.cronograma?.atividades||[]).map(a=>({p,plan:duration(a.inicio,a.fim),real:duration(a.realInicio,a.realFim)})).filter(a=>Number.isFinite(a.plan)&&Number.isFinite(a.real)));
  const max=Math.max(1,...durations.flatMap(a=>[a.plan,a.real]));
