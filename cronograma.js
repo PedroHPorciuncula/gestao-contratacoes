@@ -306,17 +306,17 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         phase: 0, etapa: 'tr', cronograma: { ...plano, atividades } };
     }
 
-    function linhas(el) {
+    function linhas(el, individual = null) {
       const painel = el.querySelector('.cg-resultados');
       const scrollAnterior = painel.querySelector('.cg-scroll');
       const posicao = scrollAnterior?.scrollLeft || 0;
       const hoje = c.hoje();
-      const periodo = Number(filtros.periodo);
+      const periodo = individual ? 0 : Number(filtros.periodo);
       const q = filtros.busca.trim().toLocaleLowerCase('pt-BR');
       const prazo = p => faixa(p)?.[1] ?? Infinity;
       const prioridade = p => c.prioridades.includes(p.prioridade) ? c.prioridades.indexOf(p.prioridade) : 4;
       const complexidade = p => c.complexidades.includes(p.complexidade) ? c.complexidades.indexOf(p.complexidade) : 3;
-      const projetos = (demonstracao ? [exemplo(hoje)] : projects).filter(p => {
+      const projetos = individual ? [individual] : (demonstracao ? [exemplo(hoje)] : projects).filter(p => {
         const f = faixa(p);
         const noPeriodo = !periodo || (f && f[1] >= hoje && f[0] <= hoje + periodo);
         if (demonstracao) return noPeriodo;
@@ -390,7 +390,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         const metaUltrapassada = atividades.length && bounds && meta !== null && bounds[1] > meta;
         const titulo = `<div class="cg-projeto">${atividades.length ? `<button type="button" class="cg-expande" data-expandir="${e(p.id)}" aria-expanded="${Boolean(estaAberto)}" aria-label="${estaAberto ? 'Recolher etapas' : 'Expandir etapas'} de ${e(p.name)}">${estaAberto ? '−' : '+'}</button>` : ''}
           <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}${plano?.fluxo ? ' · ' + e(c.fluxos[plano.fluxo]) : ''}</small>${resumoAreasProjeto(p)}<div class="cg-tags">${tags(p)}</div>${assist}</div></div>
-          ${demonstracao ? '' : `<button type="button" class="cg-link" data-editar="${e(p.id)}">${atividades.length ? 'Editar cronograma' : 'Montar cronograma'}</button>`}
+          ${demonstracao && !individual ? '' : `<button type="button" class="cg-link" data-editar="${e(p.id)}">${atividades.length ? 'Editar cronograma' : 'Montar cronograma'}</button>`}
           ${bounds ? `<small>${c.dataBr(c.dataIso(bounds[0]))} a ${c.dataBr(c.dataIso(bounds[1]))}</small>` : '<small>Sem datas previstas</small>'}
           ${metaUltrapassada ? `<span class="cg-pendente">Previsão após o prazo do projeto (${c.dataBr(p.deadline)})</span>` : ''}`;
         const feriados = new Set(plano?.feriados || []);
@@ -428,12 +428,21 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
           const id = expandir.dataset.expandir;
           if (abertos.has(id)) abertos.delete(id);
           else abertos.add(id);
-          linhas(el);
+          linhas(el, individual);
           [...painel.querySelectorAll('[data-expandir]')].find(botao => botao.dataset.expandir === id)?.focus({ preventScroll: true });
         }
         if (editar) abrirEditor(projects.find(p => p.id === editar.dataset.editar));
       };
     }
+
+    window.cronogramaDaFicha = (el, projeto) => {
+      el.innerHTML = `<div class="cg"><div class="cg-contadores" hidden></div>
+        <div class="cg-legenda"><span class="cg-leg-prev">Previsto</span><span class="cg-leg-real">Realizado</span>
+        <span class="cg-leg-atraso">Em atraso</span><button class="secondary cg-ir-hoje" type="button">Ir para hoje</button></div>
+        <div class="cg-resultados"></div></div>`;
+      abertos.add(projeto.id);
+      linhas(el, projeto);
+    };
 
     function vista() {
       const el = $('extra');

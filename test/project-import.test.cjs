@@ -163,9 +163,9 @@ test('recusa cabeçalho ausente, coluna extra preenchida e mais de 500 linhas', 
   assert.throws(() => h.core.parse(wb, [], h.config), /Processo/);
   sheet.getRow(1).values = h.core.headers;
   sheet.getRow(2).values = values();
-  sheet.getCell('L2').value = 'não deve ser ignorado';
+  sheet.getCell(2,h.core.headers.length+1).value = 'não deve ser ignorado';
   assert.match(h.core.parse(wb, [], h.config)[0].errors.join(' '), /sem cabeçalho/);
-  sheet.getCell('L2').value = null;
+  sheet.getCell(2,h.core.headers.length+1).value = null;
   for (let i = 3; i <= 502; i++) sheet.getRow(i).values = values(String(i));
   assert.throws(() => h.core.parse(wb, [], h.config), /500/);
 });
@@ -294,4 +294,16 @@ test('recusa extensão e tamanho inválidos sem enviar o arquivo', async () => {
   await h.win.readProjectSheet({ files: [{ name: 'arquivo.xlsx', size: 6 * 1024 * 1024 }] });
   assert.match(h.win.document.getElementById('sheetstatus').textContent, /5 MB/);
   assert.equal(h.db.writes, 0);
+});
+
+test('importa as duas áreas e aceita o modelo anterior sem essas colunas', () => {
+  const h = harness(), wb = h.workbook(), sheet = wb.getWorksheet('Contratações');
+  sheet.getRow(2).values = values();
+  sheet.getCell('L2').value = 'Logística';
+  sheet.getCell('M2').value = 'Engenharia';
+  const p = h.core.parse(wb, [], h.config)[0].project;
+  assert.equal(p.areaRequisitante, 'Logística');
+  assert.equal(p.areaTecnica, 'Engenharia');
+  for (const cell of ['L1','M1','L2','M2']) sheet.getCell(cell).value = null;
+  assert.equal(h.core.parse(wb, [], h.config)[0].project.areaTecnica, '');
 });

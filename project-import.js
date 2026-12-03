@@ -1,6 +1,6 @@
 // Importação de novos projetos. A leitura fica no navegador; só os dados confirmados são enviados.
 const projectSheet = (() => {
-  const headers = ['Processo', 'Objeto', 'Tipo de objeto', 'Fase', 'Etapa', 'Responsável', 'Data de início', 'Prazo', 'Regime jurídico / modalidade', 'Observações', 'Referência PNCP'];
+  const headers = ['Processo', 'Objeto', 'Tipo de objeto', 'Fase', 'Etapa', 'Responsável', 'Data de início', 'Prazo', 'Regime jurídico / modalidade', 'Observações', 'Referência PNCP', 'Área requisitante', 'Área técnica'];
   const limit = 500;
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   const processKey = value => norm(value).replace(/[^a-z0-9]/g, '');
@@ -90,6 +90,7 @@ const projectSheet = (() => {
           etapa: stage?.key || config.defaultStage[phase],
           start, deadline, responsible: get('Responsável', 200),
           regime: get('Regime jurídico / modalidade', 300) || 'Lei 14.133/2021',
+          areaRequisitante: get('Área requisitante'), areaTecnica: get('Área técnica'),
           notes: get('Observações', 10000),
           status: config.tasks.map(list => list.map(() => 'todo')),
           quotes: [], history: [], ...(pncp ? { pncp } : {})
@@ -134,8 +135,8 @@ const projectSheet = (() => {
     const workbook = new Excel.Workbook();
     workbook.creator = 'Gestão de Contratações Públicas';
     const sheet = workbook.addWorksheet('Contratações', { views: [{ state: 'frozen', ySplit: 1 }] });
-    sheet.columns = headers.map((header, i) => ({ header, width: [28, 60, 22, 25, 34, 28, 20, 20, 38, 60, 48][i] }));
-    sheet.autoFilter = 'A1:K501';
+    sheet.columns = headers.map((header, i) => ({ header, width: [28, 60, 22, 25, 34, 28, 20, 20, 38, 60, 48, 36, 36][i] }));
+    sheet.autoFilter = 'A1:M501';
     const options = workbook.addWorksheet('Opções');
     options.addRow(['Tipo de objeto', 'Fase', 'Etapa', 'Fase da etapa']);
     config.stages.forEach((stage, i) => options.addRow([['Serviços', 'Bens', 'Obras', 'Outros'][i] || '', config.phases[i] || '', stage.nome, config.phases[stage.fase]]));
@@ -163,6 +164,7 @@ const projectSheet = (() => {
       ['Fase e etapa', 'Use as listas. A aba Opções mostra a qual fase cada etapa pertence. Quando informar ambas, elas devem ser compatíveis.'],
       ['Datas', 'Use datas do Excel ou texto DD/MM/AAAA. O prazo deve ser igual ou posterior à data de início.'],
       ['Referência PNCP', 'Opcional. Informe o link da contratação ou o número de controle. O vínculo será salvo; consulte Atualizar do PNCP na ficha para trazer os dados publicados.'],
+      ['Áreas', 'Informe, se disponíveis, a área requisitante e a área técnica de cada projeto.'],
       ['Duplicidades', 'Processos repetidos na planilha ou já cadastrados serão sinalizados e não serão importados. Projetos existentes não são substituídos.'],
       ['Prévia e confirmação', 'Escolha o arquivo no aplicativo, confira a prévia e confirme o cadastro das linhas válidas. As linhas com erro precisam ser corrigidas e reenviadas.'],
       ['Tarefas e documentos', 'Todas as tarefas iniciam pendentes. A planilha não importa itens, cotações, arquivos ou conclusões de tarefas.'],
@@ -227,7 +229,7 @@ function renderSheetPreview() {
   el.hidden = false;
   el.innerHTML = `<h3>Confira a importação</h3><p>${state.rows.length} linha(s): ${valid.length} válida(s), ${errors} com pendências e ${saved} cadastrada(s).</p><p>Somente as linhas válidas serão cadastradas. Confira os dados de cada linha. Todos os checklists iniciarão pendentes.</p><div class="scroll sheettable" tabindex="0" aria-label="Prévia das contratações"><table><thead><tr><th scope="col">Linha</th><th scope="col">Processo</th><th scope="col">Objeto</th><th scope="col">Tipo / fase / etapa</th><th scope="col">Responsável / datas</th><th scope="col">Demais dados</th><th scope="col">Resultado</th></tr></thead><tbody>${state.rows.map(row => {
     const p = row.project;
-    return `<tr><td>${row.line}</td><td>${esc(row.number)}</td><td>${esc(row.name)}</td><td>${p ? `${esc(p.kind)}<br>${esc(phases[p.phase])}<br>${esc(stages.find(stage => stage.key === p.etapa)?.nome)}` : ''}</td><td>${p ? `${esc(p.responsible || 'Sem responsável')}<br>Início: ${esc(p.start || 'não informado')}<br>Prazo: ${esc(p.deadline || 'não informado')}` : ''}</td><td>${p ? `<details><summary>Ver dados</summary><p>Regime: ${esc(p.regime)}</p><p>Observações: ${esc(p.notes || 'não informadas')}</p><p>PNCP: ${esc(p.pncp ? pncpLink(p.pncp) : 'não informado')}</p></details>` : ''}</td><td class="${row.errors.length ? 'sheeterror' : 'sheetvalid'}">${row.saved ? 'Cadastrado' : row.errors.length ? esc(row.errors.join(' ')) : 'Pronto para cadastrar'}</td></tr>`;
+    return `<tr><td>${row.line}</td><td>${esc(row.number)}</td><td>${esc(row.name)}</td><td>${p ? `${esc(p.kind)}<br>${esc(phases[p.phase])}<br>${esc(stages.find(stage => stage.key === p.etapa)?.nome)}` : ''}</td><td>${p ? `${esc(p.responsible || 'Sem responsável')}<br>Início: ${esc(p.start || 'não informado')}<br>Prazo: ${esc(p.deadline || 'não informado')}` : ''}</td><td>${p ? `<details><summary>Ver dados</summary><p>Área requisitante: ${esc(p.areaRequisitante || "A definir")}</p><p>Área técnica: ${esc(p.areaTecnica || "A definir")}</p><p>Regime: ${esc(p.regime)}</p><p>Observações: ${esc(p.notes || 'não informadas')}</p><p>PNCP: ${esc(p.pncp ? pncpLink(p.pncp) : 'não informado')}</p></details>` : ''}</td><td class="${row.errors.length ? 'sheeterror' : 'sheetvalid'}">${row.saved ? 'Cadastrado' : row.errors.length ? esc(row.errors.join(' ')) : 'Pronto para cadastrar'}</td></tr>`;
   }).join('')}</tbody></table></div><div class="row sheetactions"><button id="sheetconfirm" type="button" onclick="confirmProjectImport()" ${!valid.length && !state.uncertain ? 'disabled' : ''}>${state.uncertain ? 'Verificar salvamento' : `Cadastrar ${valid.length} contratação(ões) válida(s)`}</button><button id="sheetcancel" type="button" class="secondary" onclick="resetProjectImport()" ${state.uncertain ? 'disabled' : ''}>Limpar prévia</button></div>`;
 }
 
