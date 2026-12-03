@@ -5,6 +5,12 @@ const cronograma = (() => {
     prioritario: { nome: 'Prioritário', dias: 75, margem: 13, descricao: 'Atendimento preferencial para objeto de baixa ou média complexidade.' },
     complexo: { nome: 'Complexo', dias: 220, margem: 37, descricao: 'Mais tempo para especificações, custos, lotes ou análise técnica.' }
   };
+  perfis.compensado = { nome: 'Complexo e prioritário', dias: Math.round(perfis.prioritario.dias * perfis.complexo.dias / perfis.normal.dias), descricao: 'Prazo prioritário ajustado pela complexidade.' };
+  const fluxos = {
+    pregao: 'Pregão', concorrencia: 'Concorrência', concurso: 'Concurso', leilao: 'Leilão',
+    dialogo: 'Diálogo competitivo', dispensaEletronica: 'Dispensa eletrônica com disputa',
+    dispensa: 'Dispensa sem disputa', inexigibilidade: 'Inexigibilidade'
+  };
   const duracoes = [
     ['dod', 5, 2, 7], ['etp', 15, 7, 25], ['tr', 12, 7, 25], ['pesquisa', 12, 7, 25],
     ['reserva', 4, 2, 7], ['minuta', 5, 3, 10], ['juridico', 15, 7, 20], ['publicacao', 3, 2, 5],
@@ -22,10 +28,26 @@ const cronograma = (() => {
     integrada: [60, 'Contratação integrada'],
     semi: [35, 'Contratação semi-integrada ou demais hipóteses de serviços e obras']
   };
+  const janelasPorFluxo = {
+    pregao: ['comuns', 'bens'],
+    concorrencia: ['comuns', 'especiais', 'tecnica', 'integrada', 'semi'],
+    concurso: ['tecnica'], leilao: ['lance']
+  };
+  const direta = fluxo => ['dispensaEletronica', 'dispensa', 'inexigibilidade'].includes(fluxo);
   const prioridades = ['Crítica', 'Alta', 'Média', 'Baixa'];
   const complexidades = ['Alta', 'Média', 'Baixa'];
-  const extras = { divulgacao: 'Edital divulgado · prazo para propostas', irp: 'Intenção de Registro de Preços', margem: 'Margem gerencial' };
-  const marcos = { publicacao: 'Publicação do edital', pregao: 'Abertura da sessão', adjudicacao: 'Adjudicação', homologacao: 'Homologação', assinaturas: 'Assinaturas' };
+  const extras = { divulgacao: 'Edital divulgado · prazo para propostas', irp: 'Intenção de Registro de Preços', margem: 'Margem gerencial',
+    sessao: 'Sessão de seleção', aviso: 'Divulgação do aviso de contratação direta', janelaDireta: 'Prazo para propostas no aviso',
+    disputa: 'Sessão de lances', justificativas: 'Razão da escolha e justificativa de preço',
+    inviabilidade: 'Demonstração da inviabilidade de competição', autorizacao: 'Autorização da autoridade competente',
+    transparencia: 'Divulgação do ato autorizado', formalizacao: 'Formalização do instrumento',
+    manifestacao: 'Manifestação de interesse', dialogos: 'Pré-seleção e diálogo', editalFinal: 'Divulgação do edital da fase competitiva'
+  };
+  const marcos = { publicacao: 'Publicação do edital', pregao: 'Abertura da sessão', adjudicacao: 'Adjudicação', homologacao: 'Homologação', assinaturas: 'Assinaturas',
+    aviso: 'Aviso de contratação direta', disputa: 'Sessão de lances', sessao: 'Sessão de seleção',
+    autorizacao: 'Autorização da contratação direta', transparencia: 'Divulgação do ato autorizado', formalizacao: 'Formalização',
+    editalFinal: 'Edital da fase competitiva'
+  };
   const dataIso = valor => new Date(valor * dia).toISOString().slice(0, 10);
   const dataNum = valor => {
     const tempo = typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? Date.parse(valor) : NaN;
@@ -61,37 +83,108 @@ const cronograma = (() => {
     return semanas * 5 - feriadosUteis + atraso(limite, referencia, feriados);
   }
   function classificar(prioridade, complexidade) {
-    if (complexidade === 'Alta') return 'complexo';
-    return ['Alta', 'Crítica'].includes(prioridade) ? 'prioritario' : 'normal';
+    const prioritario = ['Alta', 'Crítica'].includes(prioridade);
+    if (complexidade === 'Alta') return prioritario ? 'compensado' : 'complexo';
+    return prioritario ? 'prioritario' : 'normal';
+  }
+
+  function repartir(etapas, total) {
+    const minimo = etapas.reduce((soma, etapa) => soma + etapa.minimo, 0);
+    const extras = total - minimo;
+    const pesos = etapas.map(etapa => Math.max(0, etapa.referencia - etapa.minimo));
+    const somaPesos = pesos.reduce((a, b) => a + b, 0);
+    const cotas = pesos.map((peso, i) => {
+      const rateio = extras * (somaPesos ? peso / somaPesos : 1 / etapas.length);
+      return { i, inteiros: Math.floor(rateio), fracao: rateio % 1 };
+    });
+    const saldo = extras - cotas.reduce((soma, cota) => soma + cota.inteiros, 0);
+    [...cotas].sort((a, b) => b.fracao - a.fracao || a.i - b.i).slice(0, saldo).forEach(cota => cota.inteiros++);
+    return etapas.map((etapa, i) => ({ ...etapa, dias: etapa.minimo + cotas[i].inteiros }));
+  }
+
+  function desenho(config) {
+    const fluxo = config.fluxo || 'pregao';
+    const perfil = config.perfil;
+    if (!Object.hasOwn(fluxos, fluxo) || !Object.hasOwn(perfis, perfil)) throw Error('Selecione um rito de contratação e um cenário.');
+    const fatorComplexo = perfis.complexo.dias / perfis.normal.dias;
+    const fatorPrioritario = perfis.prioritario.dias / perfis.normal.dias;
+    const fator = { normal: 1, prioritario: fatorPrioritario, complexo: fatorComplexo, compensado: fatorPrioritario * fatorComplexo }[perfil];
+    const etapa = (chave, referencia, minimo = 1) => ({ chave, referencia, minimo });
+    let etapas;
+    let referencia;
+    if (direta(fluxo)) {
+      const aviso = fluxo === 'dispensaEletronica' || (fluxo === 'dispensa' && config.aviso);
+      etapas = [
+        etapa('dod', 2), ...(!config.semEstudos ? [etapa('etp', 4)] : []), etapa('tr', 4),
+        etapa('pesquisa', 4), etapa('reserva', 2), etapa('juridico', 4)
+      ];
+      if (aviso) etapas.push(etapa('aviso', 1), etapa('janelaDireta', 3, 3));
+      if (fluxo === 'dispensaEletronica') etapas.push(etapa('disputa', 1));
+      if (fluxo === 'inexigibilidade') etapas.push(etapa('inviabilidade', 4));
+      etapas.push(etapa('justificativas', 3), etapa('habilitacao', 2), etapa('autorizacao', 2),
+        etapa('transparencia', 1), etapa('empenho', 1), etapa('formalizacao', 2), etapa('margem', 3, 0));
+      referencia = Math.round(etapas.reduce((total, item) => total + item.referencia, 0) * fator);
+    } else {
+      const escolhas = janelasPorFluxo[fluxo];
+      if (escolhas && !escolhas.includes(config.janela)) throw Error('Selecione um prazo de divulgação compatível com a modalidade.');
+      const janela = fluxo === 'dialogo' ? 60 : janelas[config.janela][0];
+      const coluna = perfil === 'normal' ? 1 : perfil === 'complexo' ? 3 : 2;
+      const peso = linha => perfil === 'compensado' && linha[1] ? linha[2] * linha[3] / linha[1] : linha[coluna];
+      etapas = duracoes.filter(([chave]) => chave !== 'recurso' || config.recurso).map(linha => {
+        const chave = linha[0];
+        if (chave === 'divulgacao') return etapa(chave, Math.max(janela, Math.round(peso(linha))), janela);
+        if (chave === 'recurso') return etapa(chave, 20, 20);
+        return etapa(chave === 'pregao' && fluxo !== 'pregao' ? 'sessao' : chave, peso(linha));
+      });
+      let adicional = 0;
+      if (config.irp) {
+        etapas.splice(etapas.findIndex(item => item.chave === 'minuta'), 0, etapa('irp', 12, 8));
+        adicional += 12;
+      }
+      if (fluxo === 'dialogo') {
+        etapas.splice(etapas.findIndex(item => item.chave === 'divulgacao'), 0, etapa('manifestacao', 25, 25),
+          etapa('dialogos', 25), etapa('editalFinal', 3));
+        adicional += 53;
+      }
+      etapas.push(etapa('margem', perfis[perfil].margem || perfis.prioritario.margem * fatorComplexo, 0));
+      const janelaReferencia = perfil === 'complexo' ? 15 : 10;
+      referencia = perfis[perfil].dias + Math.max(0, janela - janelaReferencia) + adicional + (config.recurso ? 20 : 0);
+    }
+    const minimoSequencial = etapas.reduce((total, item) => total + item.minimo, 0);
+    const total = config.prazo ?? Math.max(minimoSequencial, referencia);
+    if (config.prazo != null && (!Number.isSafeInteger(config.prazo) || config.prazo <= 21)) throw Error('Informe um prazo total em dias úteis, com 22 dias ou mais.');
+
+    // Só sobrepõe atividades que podem tramitar em paralelo no modelo comprimido.
+    const pares = [['tr', 'pesquisa'], ['reserva', 'minuta'], ['adjudicacao', 'homologacao']];
+    let minimo = minimoSequencial;
+    for (const [primeira, segunda] of pares) {
+      if (total >= minimo) break;
+      const a = etapas.findIndex(item => item.chave === primeira), b = etapas.findIndex(item => item.chave === segunda);
+      if (a < 0 || b !== a + 1) continue;
+      etapas.splice(a, 2, { ...etapa(primeira, Math.max(etapas[a].referencia, etapas[b].referencia)), paralelo: segunda });
+      minimo--;
+    }
+    if (total < minimo) throw Error('O fluxo escolhido precisa de pelo menos ' + minimo + ' dias úteis com os prazos de divulgação e as etapas selecionadas.');
+    return { etapas: repartir(etapas, total), total, minimo };
   }
 
   function gerar(config) {
-    if (!Object.hasOwn(perfis, config.perfil) || !Object.hasOwn(janelas, config.janela)) throw Error('Selecione um cenário e um prazo de divulgação.');
+    const { etapas, total } = desenho(config);
     const inicio = dataNum(config.inicio);
     if (inicio === null || inicio < dataNum('1900-01-01') || inicio > dataNum('2200-12-31')) throw Error('Informe uma data inicial entre 1900 e 2200.');
     const feriados = new Set(config.feriados || []);
-    const coluna = Object.keys(perfis).indexOf(config.perfil) + 1;
+    if (total > atraso(inicio - 1, dataNum('9999-12-31'), feriados)) throw Error('O prazo informado excede a última data exibida pelo calendário.');
     const atividades = [];
     let seguinte = proximoUtil(inicio, feriados);
-    function inserir(chave, quantidade, inicio, fim) {
-      const de = inicio ?? seguinte;
-      const ate = fim ?? somarUteis(de, quantidade, feriados);
-      atividades.push({ chave, inicio: dataIso(de), fim: dataIso(ate), realInicio: '', realFim: '' });
-      if (inicio === undefined) seguinte = proximoUtil(ate + 1, feriados);
+    const incluir = (chave, de, ate) => atividades.push({ chave, inicio: dataIso(de), fim: dataIso(ate), realInicio: '', realFim: '' });
+    for (const etapa of etapas) {
+      if (!etapa.dias) continue;
+      const fim = somarUteis(seguinte, etapa.dias, feriados);
+      incluir(etapa.chave, seguinte, fim);
+      if (etapa.paralelo) incluir(etapa.paralelo, seguinte, fim);
+      if (etapa.chave === 'divulgacao') incluir('esclarecimento', seguinte, fim);
+      if (etapa !== etapas.at(-1)) seguinte = proximoUtil(fim + 1, feriados);
     }
-    for (const linha of duracoes) {
-      const chave = linha[0];
-      if (chave === 'recurso' && !config.recurso) continue;
-      if (chave === 'minuta' && config.irp) inserir('irp', 12);
-      let quantidade = linha[coluna];
-      if (chave === 'divulgacao') quantidade = Math.max(quantidade, janelas[config.janela][0]);
-      inserir(chave, quantidade);
-      if (chave === 'divulgacao') {
-        const janela = atividades.at(-1);
-        inserir('esclarecimento', quantidade, dataNum(janela.inicio), dataNum(janela.fim));
-      }
-    }
-    inserir('margem', perfis[config.perfil].margem);
     return atividades;
   }
 
@@ -107,33 +200,64 @@ const cronograma = (() => {
         return { chave: item.chave, mensagem: 'Confira as datas realizadas. O fim deve ser igual ou posterior ao início.' };
       }
     }
+    const fluxo = config.fluxo || 'pregao';
     const buscar = chave => atividades.find(item => item.chave === chave);
-    const pub = buscar('publicacao'), janela = buscar('divulgacao'), sessao = buscar('pregao'), esclarecimento = buscar('esclarecimento');
-    const inicioJanela = dataNum(janela.inicio), fimJanela = dataNum(janela.fim);
-    if (inicioJanela <= dataNum(pub.fim) || fimJanela < somarUteis(inicioJanela, janelas[config.janela][0], feriados) || dataNum(sessao.inicio) <= fimJanela) {
-      return { chave: 'divulgacao', mensagem: 'Mantenha o prazo mínimo para propostas após a publicação e antes da sessão.' };
+    function conferirJanela(publicacao, chave, sessao, minimo) {
+      const janela = buscar(chave);
+      if (!janela) return { chave, mensagem: 'Gere a janela prevista para este rito.' };
+      const inicio = dataNum(janela.inicio), fim = dataNum(janela.fim);
+      if (inicio <= dataNum(buscar(publicacao).fim) || fim < somarUteis(inicio, minimo, feriados) ||
+        (sessao && dataNum(buscar(sessao).inicio) <= fim)) {
+        return { chave, mensagem: 'Preserve pelo menos ' + minimo + ' dias úteis após a divulgação e antes da próxima etapa.' };
+      }
+      return null;
     }
-    if (dataNum(esclarecimento.inicio) < inicioJanela || dataNum(esclarecimento.fim) > fimJanela) {
-      return { chave: 'esclarecimento', mensagem: 'Situe esclarecimentos e impugnações dentro do período de divulgação.' };
+    if (direta(fluxo)) {
+      if (fluxo === 'dispensaEletronica' || (fluxo === 'dispensa' && config.aviso)) {
+        const seguinte = fluxo === 'dispensaEletronica' ? 'disputa' : 'justificativas';
+        const erro = conferirJanela('aviso', 'janelaDireta', seguinte, 3);
+        if (erro) return erro;
+      }
+      if (buscar('transparencia').inicio < buscar('autorizacao').fim || buscar('formalizacao').inicio < buscar('autorizacao').fim) {
+        return { chave: 'autorizacao', mensagem: 'Posicione a divulgação e a formalização a partir da autorização.' };
+      }
+    } else {
+      const sessao = fluxo === 'pregao' ? 'pregao' : 'sessao';
+      if (fluxo === 'dialogo') {
+        const erro = conferirJanela('publicacao', 'manifestacao', 'dialogos', 25);
+        if (erro) return erro;
+        if (buscar('editalFinal').inicio < buscar('dialogos').fim) return { chave: 'editalFinal', mensagem: 'Conclua o diálogo antes do edital da fase competitiva.' };
+      }
+      const erro = conferirJanela(fluxo === 'dialogo' ? 'editalFinal' : 'publicacao', 'divulgacao', sessao,
+        fluxo === 'dialogo' ? 60 : janelas[config.janela][0]);
+      if (erro) return erro;
+      const janela = buscar('divulgacao'), esclarecimento = buscar('esclarecimento');
+      if (esclarecimento.inicio < janela.inicio || esclarecimento.fim > janela.fim) {
+        return { chave: 'esclarecimento', mensagem: 'Situe esclarecimentos e impugnações dentro do período de divulgação.' };
+      }
+      const irp = buscar('irp');
+      if (irp && dataNum(irp.fim) < somarUteis(dataNum(irp.inicio), 8, feriados)) {
+        return { chave: 'irp', mensagem: 'Reserve pelo menos 8 dias úteis para a IRP quando aplicável.' };
+      }
+      if (buscar('homologacao').inicio < buscar(sessao).inicio || buscar('assinaturas').inicio < buscar('homologacao').fim) {
+        return { chave: 'homologacao', mensagem: 'Confira a sequência entre sessão, homologação e assinaturas.' };
+      }
     }
-    const irp = buscar('irp');
-    if (irp && dataNum(irp.fim) < somarUteis(dataNum(irp.inicio), 8, feriados)) {
-      return { chave: 'irp', mensagem: 'Reserve pelo menos 8 dias úteis para a IRP quando aplicável.' };
-    }
-    if (buscar('homologacao').inicio < sessao.inicio || buscar('assinaturas').inicio < buscar('homologacao').fim ||
-      buscar('margem').inicio <= buscar('assinaturas').fim) {
-      return { chave: 'homologacao', mensagem: 'Confira a sequência entre sessão, homologação, assinaturas e margem.' };
-    }
+    const encerramento = buscar(direta(fluxo) ? 'formalizacao' : 'assinaturas');
+    if (buscar('margem')?.inicio <= encerramento.fim) return { chave: 'margem', mensagem: 'Posicione a margem após a formalização.' };
     return null;
   }
 
   function blocos(perfil) {
-    const coluna = Object.keys(perfis).indexOf(perfil) + 1;
-    const fase = linhas => linhas.reduce((total, linha) => total + linha[coluna], 0);
-    return [fase(duracoes.slice(0, 8)), fase(duracoes.slice(8, 12).concat(duracoes.slice(13, 15))),
-      fase(duracoes.slice(15)), perfis[perfil].margem];
+    const { etapas } = desenho({ fluxo: 'pregao', perfil, janela: 'comuns' });
+    const publicacao = etapas.findIndex(item => item.chave === 'publicacao');
+    const homologacao = etapas.findIndex(item => item.chave === 'homologacao');
+    const somar = linhas => linhas.reduce((total, item) => total + item.dias, 0);
+    return [somar(etapas.slice(0, publicacao + 1)), somar(etapas.slice(publicacao + 1, homologacao + 1)),
+      somar(etapas.slice(homologacao + 1, -1)), etapas.at(-1).dias];
   }
-  return { perfis, janelas, prioridades, complexidades, extras, marcos, dataIso, dataNum, dataCurta, dataBr, hoje, atraso, classificar, gerar, validar, blocos };
+  return { perfis, fluxos, direta, janelas, janelasPorFluxo, prioridades, complexidades, extras, marcos, dataIso, dataNum, dataCurta, dataBr, hoje, atraso, classificar, gerar, validar, blocos, desenho };
+
 })();
 
 if (typeof module !== 'undefined') module.exports = cronograma;
@@ -146,7 +270,10 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
     let demonstracao = false;
     const filtros = { busca: '', fase: '', prioridade: '', complexidade: '', responsavel: '', periodo: 'tudo', escala: 'mes', ordem: 'prazo' };
     const e = esc;
-    const nome = chave => c.extras[chave] || stages.find(etapa => etapa.key === chave)?.nome || chave;
+    const nome = (chave, config) => {
+      if (config?.semEstudos && chave === 'tr') return 'Termo de Referência';
+      return c.extras[chave] || stages.find(etapa => etapa.key === chave)?.nome || chave;
+    };
     const opcoes = (valores, atual) => valores.map(([valor, texto]) => `<option value="${e(valor)}" ${valor === atual ? 'selected' : ''}>${e(texto)}</option>`).join('');
     const comoOpcoes = valores => valores.map(valor => [valor, valor]);
     const campo = (rotulo, controle) => `<label class="cg-field"><span>${rotulo}</span>${controle.replace(/^<(input|select|textarea)/, `<$1 aria-label="${e(rotulo)}"`)}</label>`;
@@ -253,7 +380,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         const bounds = faixa(p);
         const resumo = bounds ? barras(...bounds, 'cg-prevista', 'Período previsto do projeto') : '';
         const marcoProjeto = atividades.filter(item => c.marcos[item.chave]).map(item => {
-          const data = item.chave === 'pregao' ? item.inicio : item.fim;
+          const data = ['pregao', 'sessao', 'disputa'].includes(item.chave) ? item.inicio : item.fim;
           return marco(c.dataNum(data), c.marcos[item.chave] + ' · ' + c.dataBr(data));
         }).join('');
         const estaAberto = abertos.has(p.id) && atividades.length;
@@ -261,7 +388,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         const meta = c.dataNum(p.deadline);
         const metaUltrapassada = atividades.length && bounds && meta !== null && bounds[1] > meta;
         const titulo = `<div class="cg-projeto">${atividades.length ? `<button type="button" class="cg-expande" data-expandir="${e(p.id)}" aria-expanded="${Boolean(estaAberto)}" aria-label="${estaAberto ? 'Recolher etapas' : 'Expandir etapas'} de ${e(p.name)}">${estaAberto ? '−' : '+'}</button>` : ''}
-          <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}</small><div class="cg-tags">${tags(p)}</div>${assist}</div></div>
+          <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}${plano?.fluxo ? ' · ' + e(c.fluxos[plano.fluxo]) : ''}</small><div class="cg-tags">${tags(p)}</div>${assist}</div></div>
           ${demonstracao ? '' : `<button type="button" class="cg-link" data-editar="${e(p.id)}">${atividades.length ? 'Editar cronograma' : 'Montar cronograma'}</button>`}
           ${bounds ? `<small>${c.dataBr(c.dataIso(bounds[0]))} a ${c.dataBr(c.dataIso(bounds[1]))}</small>` : '<small>Sem datas previstas</small>'}
           ${metaUltrapassada ? `<span class="cg-pendente">Previsão após o prazo do projeto (${c.dataBr(p.deadline)})</span>` : ''}`;
@@ -273,7 +400,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
           const dias = !especial && ate !== null ? c.atraso(ate, ra ?? hoje, feriados) : 0;
           const estado = dias ? `${ra !== null ? 'Concluída com' : ''} ${dias} dia(s) útil(eis) de atraso`.trim()
             : ra !== null ? 'Concluída' : rd !== null ? 'Em andamento' : '';
-          const label = `${e(nome(item.chave))}${item.chave === atual ? ' <span class="cg-atual">No Kanban</span>' : ''}`;
+          const label = `${e(nome(item.chave, plano))}${item.chave === atual ? ' <span class="cg-atual">No Kanban</span>' : ''}`;
           const legenda = `<small>Previsto ${c.dataBr(item.inicio)} a ${c.dataBr(item.fim)}</small>` +
             (rd !== null || ra !== null ? `<small>Realizado ${c.dataBr(item.realInicio) || '…'} a ${c.dataBr(item.realFim) || '…'}</small>` : '') +
             (estado ? `<small class="${dias ? 'cg-atraso-texto' : ''}">${estado}</small>` : '');
@@ -309,6 +436,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
 
     function vista() {
       const el = $('extra');
+      const referenciaMaxima = Math.max(...Object.values(c.perfis).map(perfil => perfil.dias));
       const blocos = ['Até a publicação', 'Divulgação até homologação', 'Empenho e assinaturas', 'Margem'];
       const nomes = [...new Set(projects.map(p => p.responsible?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
       el.innerHTML = `<div class="cg">
@@ -317,11 +445,14 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         <div class="cg-perfis" aria-label="Cenários de referência em dias úteis">
         ${Object.entries(c.perfis).map(([id, p]) => `<div class="cg-perfil cg-${id}"><span>${p.nome}</span><div><strong>${p.dias}</strong> dias úteis</div>
         <div class="cg-compara" role="img" aria-label="${c.blocos(id).map((dias, i) => blocos[i] + ' ' + dias + ' dias úteis').join(', ')}">
-        ${c.blocos(id).map((dias, i) => `<span class="cg-bloco-${i}" style="width:${dias / 220 * 100}%" title="${blocos[i]} · ${dias} dias úteis"></span>`).join('')}</div><p>${p.descricao}</p></div>`).join('')}
+        ${c.blocos(id).map((dias, i) => `<span class="cg-bloco-${i}" style="width:${dias / referenciaMaxima * 100}%" title="${blocos[i]} · ${dias} dias úteis"></span>`).join('')}</div><p>${p.descricao}</p></div>`).join('')}
         </div>
         <div class="cg-chave-perfis">${blocos.map((bloco, i) => `<span><i class="cg-bloco-${i}"></i>${bloco}</span>`).join('')}</div>
         <details class="cg-fontes"><summary>O que entra nos prazos de referência</summary>
-        <p>Da formalização da demanda às assinaturas, incluindo margem para ajustes. IRP e recurso são opcionais. A janela do edital varia conforme o objeto e o critério de julgamento. Cadastre os dias sem expediente do órgão para ajustar a contagem.</p>
+        <p>As barras comparam o pregão de referência. A complexidade alta aumenta a base em 76%. Esse mesmo fator aplicado aos 75 dias do prioritário resulta em 132 dias úteis. Prazos de divulgação, IRP e recurso podem alterar a projeção.</p>
+        <p>Os fluxos administrativos da DPE-RJ servem de referência para o planejamento e a contratação direta. Os prazos sugeridos são estimativas editáveis.</p>
+        <p>Na fase de planejamento, registre a instrução pelo setor interessado no SEI e a ratificação da demanda pela Secretaria da Pasta ou autoridade equivalente. A estrutura publicada distingue a Diretoria de Contratos, Licitações e Convênios da Subsecretaria de Orçamento e Finanças.</p>
+        <p><a href="https://www.defensoria.rj.def.br/legislacao/detalhes/29631-RESOLUCAO-DPGERJ-N-1245-DE-29-DE-FEVEREIRO-DE-2024" target="_blank" rel="noopener">Planejamento na DPE-RJ</a> · <a href="https://www.defensoria.rj.def.br/legislacao/detalhes/20503-RESOLUCAO-DPGERJ-N-1175-DE-14-DE-SETEMBRO-DE-2022" target="_blank" rel="noopener">Contratação direta na DPE-RJ</a></p>
         <p><a href="https://portal.ifrj.edu.br/node/10236" target="_blank" rel="noopener">IFRJ</a> · <a href="https://www2.ifal.edu.br/o-ifal/administracao/licitacoes-e-contratos/calendario-de-compras-e-contratacoes-comuns-2021.pdf/@@download/file/CCC%202023.pdf" target="_blank" rel="noopener">Calendário do IFAL</a> · <a href="https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm" target="_blank" rel="noopener">Lei 14.133/2021</a></p></details>
         ${demonstracao ? '<p class="cg-exemplo"><strong>Exemplo visual.</strong> Os dados abaixo são fictícios.</p>' : ''}
         <div class="cg-contadores" aria-live="polite"></div>
@@ -356,26 +487,41 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
       if (!projeto) return;
       const plano = dados(projeto);
       let atividades = (plano?.atividades || []).map(item => ({ ...item }));
-      let configuracao = plano;
+      let chaveConfiguracao = "";
+      let recalculado = false;
       const dialogo = document.createElement('dialog');
       dialogo.className = 'cg-dialogo';
       dialogo.setAttribute('aria-labelledby', 'cg-editar-titulo');
-      const perfis = Object.entries(c.perfis).map(([id, info]) => [id, info.nome + ' · ' + info.dias + ' dias úteis']);
+      const rito = [projeto.modalidade, projeto.regime].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const inferido = [
+        [/inexigibilidade/, 'inexigibilidade'], [/dispensa[^/]*eletr[oô]nica/, 'dispensaEletronica'],
+        [/dispensa/, 'dispensa'], [/concorrencia/, 'concorrencia'], [/concurso/, 'concurso'],
+        [/leilao/, 'leilao'], [/dialogo competitivo/, 'dialogo']
+      ].find(([padrao]) => padrao.test(rito))?.[1];
+      const fluxoInicial = plano ? plano.fluxo || 'pregao' : inferido || 'pregao';
+      const janelaInicial = plano?.janela || (projeto.kind === 'Bens' ? 'bens' : 'comuns');
       dialogo.innerHTML = `<form><div class="cg-dialogo-topo"><div><h2 id="cg-editar-titulo">Planejar contratação</h2><p>${e(projeto.name)}</p></div><button type="button" class="secondary" data-fechar>Fechar</button></div>
         <div class="cg-ed-filtros">
         ${campo('Prioridade', `<select name="prioridade">${opcoes([['', 'Sem classificação'], ...comoOpcoes(c.prioridades)], projeto.prioridade)}</select>`)}
         ${campo('Complexidade', `<select name="complexidade">${opcoes([['', 'Sem classificação'], ...comoOpcoes(c.complexidades)], projeto.complexidade)}</select>`)}
-        ${campo('Cenário', `<select name="perfil">${opcoes(perfis, plano?.perfil || c.classificar(projeto.prioridade, projeto.complexidade))}</select>`)}
+        ${campo('Rito de contratação', `<select name="fluxo">${opcoes(Object.entries(c.fluxos), fluxoInicial)}</select>`)}
+        ${campo('Prazo total personalizado (dias úteis)', `<input type="number" name="prazo" step="1" min="22" placeholder="Automático" value="${e(plano?.prazo || '')}">`)}
         ${campo('Início do planejamento', `<input type="date" name="inicio" value="${e(plano?.inicio || (c.dataNum(projeto.start) !== null ? projeto.start : c.dataIso(c.hoje())))}">`)}
         </div>
         ${campo('Justificativa da classificação', `<input name="justificativa" maxlength="500" value="${e(projeto.justificativaClassificacao || '')}">`)}
-        ${campo('Prazo de divulgação aplicável', `<select name="janela">${opcoes(Object.entries(c.janelas).map(([id, [dias, texto]]) => [id, dias + ' dias úteis · ' + texto]), plano?.janela || (projeto.kind === 'Bens' ? 'bens' : 'comuns'))}</select>`)}
+        <div class="cg-projecao" aria-live="polite"></div>
+        <div data-janela>${campo('Prazo de divulgação aplicável', '<select name="janela"></select>')}</div>
+        <p class="cg-instrucao" data-regras></p>
         ${campo('Feriados e dias sem expediente', `<textarea name="feriados" placeholder="Uma data por linha, no formato AAAA-MM-DD">${e((plano?.feriados || []).join('\n'))}</textarea>`)}
-        <div class="cg-ajustes"><label><input type="checkbox" name="irp" ${plano?.irp ? 'checked' : ''}> Incluir IRP</label><label><input type="checkbox" name="recurso" ${plano?.recurso ? 'checked' : ''}> Reservar 20 dias úteis para recurso</label>
+        <div class="cg-ajustes">
+        <label data-licitacao><input type="checkbox" name="irp" ${plano?.irp ? 'checked' : ''}> Incluir IRP</label>
+        <label data-licitacao><input type="checkbox" name="recurso" ${plano?.recurso ? 'checked' : ''}> Reservar 20 dias úteis para recurso</label>
+        <label data-aviso hidden><input type="checkbox" name="aviso" ${plano?.aviso !== false ? 'checked' : ''}> Prever aviso para propostas adicionais</label>
+        <label data-estudos hidden><input type="checkbox" name="semEstudos" ${plano?.semEstudos ? 'checked' : ''}> ETP e análise de riscos dispensados no caso</label>
         <button class="secondary" type="button" data-gerar>Gerar datas previstas</button></div>
         <p class="cg-instrucao">Gere as datas e ajuste cada etapa conforme o fluxo do órgão. Ao regerar, as datas realizadas são preservadas nas etapas mantidas.</p>
         <div class="cg-ed-datas"></div><p class="cg-ed-status" role="status"></p>
-        <div class="cg-dialogo-rodape"><button type="submit">Salvar cronograma</button><button type="submit" class="secondary" value="classificacao">Salvar só classificação</button><button type="button" class="secondary" data-fechar>Cancelar</button></div></form>`;
+        <div class="cg-dialogo-rodape"><button type="submit">Salvar cronograma</button><button type="submit" class="secondary" value="classificacao" formnovalidate>Salvar só classificação</button><button type="button" class="secondary" data-fechar>Cancelar</button></div></form>`;
       document.body.append(dialogo);
       const form = dialogo.querySelector('form'), campos = form.elements;
       const area = dialogo.querySelector('.cg-ed-datas');
@@ -383,13 +529,50 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
       function lerConfig() {
         const feriados = [...new Set(campos.feriados.value.split(/[\s,]+/).filter(Boolean))].sort();
         if (feriados.length > 500 || feriados.some(valor => c.dataNum(valor) === null)) throw Error('Informe até 500 datas de feriados no formato AAAA-MM-DD.');
-        return { perfil: campos.perfil.value, inicio: campos.inicio.value, janela: campos.janela.value,
-          irp: campos.irp.checked, recurso: campos.recurso.checked, feriados };
+        if (campos.prazo.validity.badInput || (campos.prazo.value !== '' && (!campos.prazo.validity.valid || !Number.isSafeInteger(Number(campos.prazo.value))))) {
+          throw Error('Informe um prazo total inteiro de 22 dias úteis ou mais.');
+        }
+        const fluxo = campos.fluxo.value;
+        const licitacao = !c.direta(fluxo);
+        return {
+          perfil: c.classificar(campos.prioridade.value, campos.complexidade.value),
+          fluxo, prazo: campos.prazo.value === '' ? null : Number(campos.prazo.value),
+          inicio: campos.inicio.value, janela: campos.janela.value || null, feriados,
+          irp: licitacao && campos.irp.checked, recurso: licitacao && campos.recurso.checked,
+          aviso: fluxo === 'dispensa' && campos.aviso.checked,
+          semEstudos: ['dispensa', 'dispensaEletronica'].includes(fluxo) && campos.semEstudos.checked
+        };
+      }
+      function atualizarProjecao() {
+        const painel = dialogo.querySelector('.cg-projecao');
+        try {
+          const config = lerConfig();
+          const { total } = c.desenho(config);
+          const perfil = c.perfis[config.perfil];
+          const conta = config.perfil === 'compensado'
+            ? ' · Complexidade alta aplica +76% à base prioritária' : '';
+          painel.textContent = perfil.nome + conta + ' · ' + total + ' dias úteis' + (config.prazo ? ' (prazo informado)' : ' (sugestão)');
+        } catch (erro) { painel.textContent = erro.message; }
+      }
+      function atualizarRito(janelaPreferida) {
+        const fluxo = campos.fluxo.value;
+        const opcoesJanela = c.janelasPorFluxo[fluxo] || [];
+        campos.janela.innerHTML = opcoes(opcoesJanela.map(id => [id, c.janelas[id][0] + ' dias úteis · ' + c.janelas[id][1]]), janelaPreferida);
+        dialogo.querySelector('[data-janela]').hidden = !opcoesJanela.length;
+        dialogo.querySelectorAll('[data-licitacao]').forEach(campo => campo.hidden = c.direta(fluxo));
+        dialogo.querySelector('[data-aviso]').hidden = fluxo !== 'dispensa';
+        dialogo.querySelector('[data-estudos]').hidden = !['dispensaEletronica', 'dispensa'].includes(fluxo);
+        dialogo.querySelector('[data-regras]').textContent =
+          fluxo === 'dialogo' ? 'O modelo reserva 25 dias úteis para manifestação de interesse e 60 para propostas na fase competitiva.' :
+          ['dispensaEletronica', 'dispensa'].includes(fluxo) ? 'Quando houver aviso para propostas, o modelo reserva ao menos 3 dias úteis. Confira a hipótese de dispensa e a norma aplicável ao processo.' :
+          fluxo === 'inexigibilidade' ? 'O fluxo inclui demonstração de inviabilidade de competição, justificativas e autorização da contratação direta.' : '';
+        atualizarProjecao();
       }
       function desenharDatas() {
+        const configuracao = recalculado ? lerConfig() : plano;
         if (!atividades.length) { area.innerHTML = ''; return; }
         area.innerHTML = `<div class="cg-scroll" tabindex="0" aria-label="Edição de datas por etapa"><table><thead><tr><th>Etapa</th><th>Início previsto</th><th>Fim previsto</th><th>Início realizado</th><th>Fim realizado</th></tr></thead><tbody>
-          ${atividades.map(item => `<tr data-etapa="${e(item.chave)}"><th scope="row">${e(nome(item.chave))}</th>${['inicio', 'fim', 'realInicio', 'realFim'].map((chave, i) => `<td>${item.chave === 'margem' && i > 1 ? '' : `<input type="date" data-data="${chave}" aria-label="${['Início previsto', 'Fim previsto', 'Início realizado', 'Fim realizado'][i]} de ${e(nome(item.chave))}" value="${e(item[chave])}">`}</td>`).join('')}</tr>`).join('')}
+          ${atividades.map(item => `<tr data-etapa="${e(item.chave)}"><th scope="row">${e(nome(item.chave, configuracao))}</th>${['inicio', 'fim', 'realInicio', 'realFim'].map((chave, i) => `<td>${item.chave === 'margem' && i > 1 ? '' : `<input type="date" data-data="${chave}" aria-label="${['Início previsto', 'Fim previsto', 'Início realizado', 'Fim realizado'][i]} de ${e(nome(item.chave, configuracao))}" value="${e(item[chave])}">`}</td>`).join('')}</tr>`).join('')}
         </tbody></table></div>`;
         area.oninput = evento => {
           if (!evento.target.dataset.data) return;
@@ -407,34 +590,35 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
           if (anterior) { item.realInicio = anterior.realInicio; item.realFim = anterior.realFim; }
         }
         atividades = novas;
-        configuracao = config;
+        chaveConfiguracao = JSON.stringify(config);
+        recalculado = true;
         desenharDatas();
-        const assinatura = atividades.find(item => item.chave === 'assinaturas');
-        status.textContent = 'Assinaturas previstas para ' + c.dataBr(assinatura.fim) + '. Com a margem, o planejamento vai até ' + c.dataBr(atividades.at(-1).fim) + '.';
+        const fim = atividades.find(item => ['assinaturas', 'formalizacao'].includes(item.chave));
+        status.textContent = 'Formalização prevista para ' + c.dataBr(fim.fim) + '. Cronograma até ' + c.dataBr(atividades.at(-1).fim) + '.';
       }
       dialogo.querySelector('[data-gerar]').onclick = () => {
         try { gerar(); } catch (erro) { status.textContent = erro.message; }
       };
-      for (const campo of [campos.prioridade, campos.complexidade]) campo.onchange = () => {
-        if (!atividades.length) campos.perfil.value = c.classificar(campos.prioridade.value, campos.complexidade.value);
-      };
+      campos.fluxo.onchange = () => atualizarRito(campos.janela.value);
+      form.addEventListener('input', atualizarProjecao);
+      atualizarRito(janelaInicial);
+      chaveConfiguracao = JSON.stringify(lerConfig());
       dialogo.querySelectorAll('[data-fechar]').forEach(botao => botao.onclick = () => dialogo.close());
       dialogo.addEventListener('close', () => dialogo.remove());
       form.onsubmit = evento => {
         evento.preventDefault();
         try {
-          const config = lerConfig();
           if (evento.submitter?.value !== 'classificacao') {
+            const config = lerConfig();
             if (!atividades.length) gerar();
-            if (['perfil', 'inicio', 'janela', 'irp', 'recurso'].some(chave => configuracao[chave] !== config[chave])) {
-              throw Error('Gere as datas novamente para aplicar a alteração do cenário ou do calendário.');
-            }
-            const erro = c.validar(config, atividades);
+            if (JSON.stringify(config) !== chaveConfiguracao) throw Error('Gere as datas novamente para aplicar a alteração do prazo ou do rito.');
+            const configuracaoEfetiva = recalculado ? config : { ...plano, feriados: config.feriados };
+            const erro = c.validar(configuracaoEfetiva, atividades);
             if (erro) {
               area.querySelector(`[data-etapa="${erro.chave}"] input`)?.focus();
               throw Error(nome(erro.chave) + '. ' + erro.mensagem);
             }
-            projeto.cronograma = { ...config, atividades };
+            projeto.cronograma = { ...configuracaoEfetiva, atividades };
             abertos.add(projeto.id);
           }
           if ((projeto.prioridade || '') !== campos.prioridade.value || (projeto.complexidade || '') !== campos.complexidade.value ||
