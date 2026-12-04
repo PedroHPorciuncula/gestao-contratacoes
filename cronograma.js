@@ -345,7 +345,8 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
 
       const limites = projetos.flatMap(p => [
         ...(faixa(p) || []),
-        ...(dados(p)?.atividades || []).flatMap(item => [c.dataNum(item.realInicio), c.dataNum(item.realFim), c.dataNum(item.fim)]).filter(Number.isFinite)
+        ...(dados(p)?.atividades || []).flatMap(item => [c.dataNum(item.realInicio), c.dataNum(item.realFim), c.dataNum(item.fim)]).filter(Number.isFinite),
+        ...(window.eventosProjeto?.(p) || []).map(item => c.dataNum(item.data)).filter(Number.isFinite)
       ]);
       let inicio = periodo ? hoje : Math.min(hoje, ...limites);
       const fim = periodo ? hoje + periodo : Math.max(hoje + 30, ...limites);
@@ -373,6 +374,12 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
       };
       const marco = (dia, texto) => dia >= inicio && dia <= fim
         ? `<span class="cg-marco" style="left:${pos(dia) + 50 / amplitude}%" title="${e(texto)}"></span>` : '';
+      // Eventos do calendário do projeto (versão 6.3): marcadores próprios na linha do projeto e na etapa vinculada.
+      const evento = item => {
+        const dia = c.dataNum(item.data);
+        return dia !== null && dia >= inicio && dia <= fim
+          ? `<span class="cg-evento" style="left:${pos(dia) + 50 / amplitude}%" title="${e(item.titulo + ' · ' + c.dataBr(item.data) + (item.hora ? ' ' + item.hora : '') + ' · ' + item.tipo)}"></span>` : '';
+      };
       const linha = (titulo, conteudo, classe = '') => `<div class="cg-linha ${classe}"><div class="cg-nome">${titulo}</div><div class="cg-trilho">${grade}${conteudo}${agora}</div></div>`;
       const corpo = projetos.map(p => {
         const plano = dados(p);
@@ -394,7 +401,8 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
           ${bounds ? `<small>${c.dataBr(c.dataIso(bounds[0]))} a ${c.dataBr(c.dataIso(bounds[1]))}</small>` : '<small>Sem datas previstas</small>'}
           ${metaUltrapassada ? `<span class="cg-pendente">Previsão após o prazo do projeto (${c.dataBr(p.deadline)})</span>` : ''}`;
         const feriados = new Set(plano?.feriados || []);
-        return linha(titulo, resumo + marcoProjeto, 'cg-resumo') + (estaAberto ? atividades.map(item => {
+        const eventos = window.eventosProjeto?.(p) || [];
+        return linha(titulo, resumo + marcoProjeto + eventos.map(evento).join(''), 'cg-resumo') + (estaAberto ? atividades.map(item => {
           const de = c.dataNum(item.inicio), ate = c.dataNum(item.fim);
           const rd = c.dataNum(item.realInicio), ra = c.dataNum(item.realFim);
           const especial = ['margem', 'divulgacao', 'esclarecimento'].includes(item.chave);
@@ -407,7 +415,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
             (estado ? `<small class="${dias ? 'cg-atraso-texto' : ''}">${estado}</small>` : '');
           const planejada = barras(de, ate, item.chave === 'margem' ? 'cg-margem' : dias && ra === null ? 'cg-atrasada' : 'cg-prevista', 'Previsto · ' + c.dataBr(item.inicio) + ' a ' + c.dataBr(item.fim));
           const real = rd !== null || ra !== null ? barras(rd ?? ra, ra ?? Math.max(rd, hoje), 'cg-real', 'Realizado') : '';
-          return linha(label + legenda, planejada + real, 'cg-etapa');
+          return linha(label + legenda, planejada + real + eventos.filter(ev => ev.ev?.etapa === item.chave).map(evento).join(''), 'cg-etapa');
         }).join('') : '');
       }).join('');
 
@@ -438,7 +446,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
     window.cronogramaDaFicha = (el, projeto) => {
       el.innerHTML = `<div class="cg"><div class="cg-contadores" hidden></div>
         <div class="cg-legenda"><span class="cg-leg-prev">Previsto</span><span class="cg-leg-real">Realizado</span>
-        <span class="cg-leg-atraso">Em atraso</span><button class="secondary cg-ir-hoje" type="button">Ir para hoje</button></div>
+        <span class="cg-leg-atraso">Em atraso</span><span class="cg-leg-evento">Evento do projeto</span><button class="secondary cg-ir-hoje" type="button">Ir para hoje</button></div>
         <div class="cg-resultados"></div></div>`;
       abertos.add(projeto.id);
       linhas(el, projeto);
@@ -475,7 +483,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         ${filtro('periodo', 'Período', [['tudo', 'Todas as datas'], ['30', 'Próximos 30 dias'], ['90', 'Próximos 90 dias'], ['180', 'Próximos 180 dias']])}
         ${filtro('ordem', 'Ordenar por', [['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['complexidade', 'Complexidade']])}
         ${filtro('escala', 'Escala', [['mes', 'Meses'], ['semana', 'Semanas']])}
-        </div><div class="cg-legenda"><span class="cg-leg-prev">Previsto</span><span class="cg-leg-real">Realizado</span><span class="cg-leg-atraso">Em atraso</span><span class="cg-leg-margem">Margem</span><span class="cg-leg-marco">Marco</span><span class="cg-leg-hoje">Hoje</span><button type="button" class="secondary cg-ir-hoje">Ir para hoje</button></div>
+        </div><div class="cg-legenda"><span class="cg-leg-prev">Previsto</span><span class="cg-leg-real">Realizado</span><span class="cg-leg-atraso">Em atraso</span><span class="cg-leg-evento">Evento do projeto</span><span class="cg-leg-margem">Margem</span><span class="cg-leg-marco">Marco</span><span class="cg-leg-hoje">Hoje</span><button type="button" class="secondary cg-ir-hoje">Ir para hoje</button></div>
         <div class="cg-resultados"></div></div>`;
       el.querySelector('.cg-demo').onclick = () => {
         demonstracao = !demonstracao;

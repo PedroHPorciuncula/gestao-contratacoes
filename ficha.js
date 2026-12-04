@@ -281,7 +281,7 @@
     montarHistorico(P.historico, extras.externo, p);
 
     // Andamento: tarefas + cronograma + tramitação em uma aba só.
-    const andamento = el('div');
+    const andamento = el('div', { id: 'andamento63' });
     const cg = ed.querySelector(':scope > .cg-ficha');
     const mapa = [...nav.children].find(b => !b.dataset.page);
     montarAndamento(andamento, p, P.tarefas, P.tempo, cg, mapa);
