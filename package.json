@@ -1,6 +1,6 @@
 {
   "name": "gestao-contratacoes",
   "private": true,
-  "scripts": { "test": "node --test test/project-import.test.cjs test/propostas.test.cjs test/modelos.test.cjs test/conversor.test.cjs" },
+  "scripts": { "test": "node --test test/project-import.test.cjs test/propostas.test.cjs test/modelos.test.cjs test/conversor.test.cjs test/conversor-limpeza.test.cjs" },
   "devDependencies": { "exceljs": "4.4.0", "jsdom": "26.0.0" }
 }
