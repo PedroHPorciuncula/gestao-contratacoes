@@ -1,0 +1,8 @@
+/* 6.6: PDF para Markdown */
+#pdfmd input[type=file]{padding:14px;border:2px dashed #9fc2b6;border-radius:12px;background:#f8fbfa;width:100%;box-sizing:border-box}
+#pdfmdStatus{min-height:1.5em;font-weight:600;color:#1f6755}
+.pdfmd-item{background:#fff;border:1px solid #d7e4df;border-radius:14px;padding:16px 18px;margin:12px 0}
+.pdfmd-item h3{margin:0 0 4px;overflow-wrap:anywhere}
+.pdfmd-item.erro{border-color:#e2b4ad;background:#fff7f5}
+.pdfmd-numeros{color:#4d6b63;margin:0 0 10px}
+.pdfmd-previa{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#f6f8f7;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
