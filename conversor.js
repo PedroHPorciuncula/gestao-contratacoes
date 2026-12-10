@@ -1,4 +1,6 @@
 /* ---- 6.6: Conversor PDF → Markdown (markitdown da Microsoft, rodando no navegador) ----
+   6.7: tabelas com bordas célula a célula, ligaduras sem Unicode reconstruídas e rodapés repetidos
+   removidos (conversor_pdf.py no worker + conversor-limpeza.js aqui).
    A conversão acontece num Web Worker (conversor-worker.js) com Pyodide. O PDF não é enviado a
    nenhum servidor: só as bibliotecas são baixadas (jsDelivr e PyPI) na primeira vez e ficam em cache.
    O resultado pode ser baixado (.md), copiado ou levado ao campo de trechos das Consultas de IA. */
@@ -41,11 +43,30 @@
     return lista.map(r => '# ' + r.nome + '\n\n' + r.markdown.trim()).join('\n\n---\n\n') + '\n';
   }
 
+  /* ---------- limpeza (6.7) ---------- */
+  let tabelaLig = null;
+  async function tabelaLigaduras() {
+    if (tabelaLig) return tabelaLig;
+    try { const r = await fetch('conversor-ligaduras.json?v=6.7'); if (r.ok) tabelaLig = await r.json(); } catch { /* sem a tabela, usa só o vocabulário do próprio documento */ }
+    return tabelaLig;
+  }
+  async function posProcessar(d) {
+    const L = window.conversorLimpeza;
+    if (!L) return { markdown: limpar(d.markdown), trocas: {} };
+    const precisa = Object.keys(d.ligaduras || {}).length || /\(cid:\d+\)/.test(d.markdown || '');
+    const r = L.limparConversao(d.markdown || '', d.ligaduras || {}, precisa ? await tabelaLigaduras() : null);
+    return { markdown: limpar(r.markdown), trocas: r.trocas };
+  }
+  function resumoLigaduras(trocas) {
+    const tipos = [...new Set(Object.values(trocas || {}))];
+    return tipos.length ? `Ligaduras do PDF sem texto reconstruídas pelo contexto (${tipos.join(', ')}). Confira nomes próprios e siglas.` : '';
+  }
+
   /* ---------- worker ---------- */
   function abrirWorker() {
     if (worker) return worker;
     const W = window.ConversorWorker || Worker;
-    worker = new W('conversor-worker.js?v=6.6', { type: 'module' });
+    worker = new W('conversor-worker.js?v=6.7', { type: 'module' });
     worker.pendentes = new Map();
     worker.onmessage = ev => {
       const d = ev.data || {};
@@ -80,6 +101,7 @@
     return `<article class="pdfmd-item" data-id="${r.id}"><h3>${e(r.nome)}</h3>
 <p class="pdfmd-numeros">${r.paginas ? num(r.paginas) + ' página(s) · ' : ''}${num(r.markdown.length)} caracteres · ≈ ${num(estimarTokens(r.markdown))} tokens · PDF ${num(r.kb)} KB → Markdown ${num(kbMd)} KB · ${String(r.segundos ?? 0).replace('.', ',')} s</p>
 ${escaneado ? `<p class="notice61"><b>Pouco ou nenhum texto encontrado.</b> Este PDF parece ser digitalizado (imagem). O markitdown não faz OCR: gere antes um PDF pesquisável (por exemplo, com o reconhecimento de texto do Adobe Acrobat ou do próprio SEI) e converta de novo.</p>` : ''}
+${r.ligaduras ? `<p class="muted">${e(r.ligaduras)}</p>` : ''}
 ${grande ? `<p class="muted">O texto passa de ${num(LIMITE_GEMINI)} caracteres, o limite de uma consulta ao Gemini aqui no site. Para o Gemini, leve só os trechos necessários; para outra IA, use o arquivo .md inteiro.</p>` : ''}
 <div class="row"><button data-acao="baixar" data-id="${r.id}">Baixar .md</button><button class="secondary" data-acao="copiar" data-id="${r.id}">Copiar texto</button><button class="secondary" data-acao="ia" data-id="${r.id}">Usar nas Consultas de IA</button><button class="secondary" data-acao="remover" data-id="${r.id}">Remover da lista</button></div>
 <details><summary>Prévia do Markdown${r.markdown.length > PREVIA ? ' (início)' : ''}</summary><pre class="pdfmd-previa">${e(r.markdown.slice(0, PREVIA))}${r.markdown.length > PREVIA ? '\n…' : ''}</pre></details></article>`;
@@ -126,7 +148,8 @@ ${grande ? `<p class="muted">O texto passa de ${num(LIMITE_GEMINI)} caracteres, 
       const bytes = new Uint8Array(await arquivo.arrayBuffer());
       const d = await pedir({ tipo: 'converter', nome: r.nome, bytes }, [bytes.buffer]);
       preparado = true;
-      Object.assign(r, { estado: 'pronto', markdown: limpar(d.markdown), paginas: d.paginas || 0, segundos: Math.round((d.segundos || 0) * 10) / 10 });
+      const pos = await posProcessar(d);
+      Object.assign(r, { estado: 'pronto', markdown: pos.markdown, ligaduras: resumoLigaduras(pos.trocas), paginas: d.paginas || 0, segundos: Math.round((d.segundos || 0) * 10) / 10 });
       status('Conversão concluída: ' + r.nome);
     } catch (err) {
       r.estado = 'erro'; r.erro = traduzirErro(err.message); status('');
@@ -168,7 +191,7 @@ ${grande ? `<p class="muted">O texto passa de ${num(LIMITE_GEMINI)} caracteres, 
     }
   }
 
-  window.conversorPDF = { nomeMd, estimarTokens, pareceEscaneado, limpar, traduzirErro, juntar, adicionar, resultados, render, usarNaIA };
+  window.conversorPDF = { nomeMd, estimarTokens, pareceEscaneado, limpar, posProcessar, resumoLigaduras, traduzirErro, juntar, adicionar, resultados, render, usarNaIA };
 
   /* ---------- aba ---------- */
   if (typeof tabModes === 'object' && typeof moduleView === 'function') {
