@@ -1,0 +1,318 @@
+// Fluxos da contratação (v6.8): configuração editável do "Mapa da contratação".
+// Para ajustar um fluxo, mude só este arquivo. A lógica (mapa-geral.js) lê tudo daqui.
+//
+// Como editar:
+// - areas: os "locais" do mapa geral, com nome genérico (sem setores reais do órgão).
+// - colunasGerais / ligacoesGerais: como as áreas aparecem no mapa geral e quais se ligam.
+// - equivalenciaAreas: traduz as áreas antigas do registro de tramitação para as áreas genéricas.
+// - etapas: catálogo de etapas. Cada uma tem área, fase, prazo de referência (dias úteis),
+//   base legal, documentos, o próximo passo e "tambem" (outras chaves do Kanban ou da
+//   tramitação que caem nesta etapa, para localizar os projetos).
+// - procedimentos: a sequência de etapas de cada procedimento. Uma etapa terminada em "?"
+//   é condicional (aparece tracejada). Para criar um procedimento novo, copie um bloco.
+// Prazos e bases legais são uma referência inicial, para conferência e ajuste.
+const FLUXOS_CONTRATACAO = {
+  versao: '2026-12-10',
+
+  areas: {
+    demandante: { nome: 'Área demandante', tecnico: 'Unidade requisitante', faz: 'Identifica a necessidade, pede a contratação e elabora os estudos e o termo de referência. Responde às diligências quando o processo volta para ajustes.' },
+    tecnica: { nome: 'Área técnica', tecnico: 'Unidade técnica consultada', faz: 'Apoia a especificação do objeto e, na seleção, analisa a parte técnica das propostas quando solicitada.' },
+    planejamento: { nome: 'Planejamento e preços', tecnico: 'Setor de planejamento e pesquisa de mercado', faz: 'Revisa o planejamento, pesquisa preços em fontes comparáveis e monta a memória do valor estimado.' },
+    orcamento: { nome: 'Orçamento e finanças', tecnico: 'Setor orçamentário e financeiro', faz: 'Confirma que há dinheiro previsto (reserva orçamentária) e, depois da decisão, emite a nota de empenho.' },
+    licitacoes: { nome: 'Setor de contratações', tecnico: 'Setor de licitações e contratações', faz: 'Organiza o processo: confere a instrução, prepara o edital ou o aviso, publica e acompanha os prazos.' },
+    juridico: { nome: 'Assessoria jurídica', tecnico: 'Órgão de assessoramento jurídico', faz: 'Faz o controle prévio de legalidade e emite parecer. Pode devolver o processo para ajustes.' },
+    agente: { nome: 'Agente de contratação', tecnico: 'Pregoeiro, agente de contratação ou comissão', faz: 'Conduz a seleção: responde dúvidas, abre a sessão, julga propostas, analisa a habilitação e os recursos.' },
+    fornecedores: { nome: 'Fornecedores', tecnico: 'Mercado (fora do órgão)', faz: 'Empresas e profissionais que pedem esclarecimentos, enviam propostas, disputam lances e assinam o contrato.', contexto: true },
+    autoridade: { nome: 'Autoridade competente', tecnico: 'Autoridade superior ou ordenador de despesa', faz: 'Aprova a demanda, decide recursos, adjudica e homologa, ou autoriza a contratação direta.' },
+    contratos: { nome: 'Setor de contratos', tecnico: 'Gestão e formalização de contratos', faz: 'Prepara o instrumento, colhe as assinaturas e divulga o contrato. Depois, entrega a gestão e a fiscalização.' },
+    outra: { nome: 'Outra área', tecnico: 'Unidade registrada na tramitação', faz: 'Área informada à mão no registro de tramitação.', oculta: true }
+  },
+
+  colunasGerais: [
+    ['Quem pede', ['demandante', 'tecnica']],
+    ['Quem prepara', ['planejamento', 'orcamento']],
+    ['Quem conduz', ['licitacoes', 'juridico']],
+    ['Quem seleciona', ['agente', 'fornecedores']],
+    ['Quem decide e contrata', ['autoridade', 'contratos']]
+  ],
+  // [de, para, 'retorno'] desenha um fio tracejado (devolução).
+  ligacoesGerais: [
+    ['demandante', 'tecnica'], ['demandante', 'planejamento'], ['planejamento', 'orcamento'],
+    ['orcamento', 'licitacoes'], ['licitacoes', 'juridico'], ['juridico', 'demandante', 'retorno'],
+    ['juridico', 'agente'], ['agente', 'fornecedores'], ['tecnica', 'agente'],
+    ['agente', 'autoridade'], ['autoridade', 'contratos'], ['autoridade', 'orcamento']
+  ],
+
+  // Áreas antigas do registro de tramitação (mapa.js) → áreas genéricas.
+  equivalenciaAreas: {
+    demandante: 'demandante', tecnica: 'tecnica', secretaria: 'autoridade', autoridade: 'autoridade', subgestao: 'autoridade',
+    cppm: 'planejamento', nupe: 'planejamento', nupemc: 'planejamento',
+    coplo: 'orcamento', cofin: 'orcamento', secof: 'orcamento', subsecof: 'orcamento', contab: 'orcamento',
+    dclc: 'licitacoes', cl: 'licitacoes', nulic: 'licitacoes', nudisp: 'licitacoes',
+    assjur: 'juridico', agente: 'agente',
+    ccont: 'contratos', nucont: 'contratos', copim: 'contratos', nucim: 'contratos', outra: 'outra'
+  },
+
+  fases: {
+    planejamento: 'Planejamento da demanda',
+    instrucao: 'Instrução e controle',
+    selecao: 'Seleção do fornecedor',
+    formalizacao: 'Contratação'
+  },
+
+  etapas: {
+    // Planejamento
+    dod: { nome: 'Pedido da área (DFD/DOD)', area: 'demandante', fase: 'planejamento', prazo: 5,
+      leigo: 'A área que precisa do bem ou serviço formaliza o pedido: o que quer, por que, quanto e para quando.',
+      base: 'Lei 14.133/2021, art. 18, caput, e art. 12, VII (plano de contratações anual)',
+      documentos: ['Documento de formalização da demanda', 'Indicação no plano de contratações anual, quando houver'],
+      proximo: 'Estudo técnico preliminar', tambem: [] },
+    etp: { nome: 'Estudo técnico preliminar', area: 'demandante', fase: 'planejamento', prazo: 15,
+      leigo: 'A área estuda o problema e as soluções possíveis no mercado, e explica por que a escolhida é a melhor.',
+      base: 'Lei 14.133/2021, art. 6º, XX, e art. 18, I e § 1º',
+      documentos: ['Estudo técnico preliminar (ETP)'],
+      proximo: 'Termo de referência e mapa de riscos', tambem: [] },
+    tr: { nome: 'Termo de referência e riscos', area: 'demandante', fase: 'planejamento', prazo: 12,
+      leigo: 'Descreve com precisão o que será contratado, como será entregue e pago, e quais riscos existem.',
+      base: 'Lei 14.133/2021, art. 6º, XXIII (TR) e XXV (projeto básico); art. 18, II e X; art. 40, § 1º',
+      documentos: ['Termo de referência ou projeto básico', 'Mapa de riscos', 'Aprovação da demanda pela autoridade, se exigida'],
+      proximo: 'Pesquisa de preços', tambem: ['riscos', 'lgpd', 'ratificacao'] },
+    pesquisa: { nome: 'Pesquisa de preços', area: 'planejamento', fase: 'instrucao', prazo: 12,
+      leigo: 'Busca preços em contratações públicas, sites e fornecedores para chegar ao valor estimado.',
+      base: 'Lei 14.133/2021, art. 23; IN SEGES/ME 65/2021 (referência federal)',
+      documentos: ['Pesquisa com fontes comparáveis', 'Mapa comparativo de preços', 'Memória de cálculo do valor estimado'],
+      proximo: 'Reserva orçamentária', tambem: ['planejamento'] },
+    reserva: { nome: 'Reserva orçamentária', area: 'orcamento', fase: 'instrucao', prazo: 4,
+      leigo: 'O setor de orçamento confirma que há verba prevista e separa o valor para esta contratação.',
+      base: 'Lei 14.133/2021, art. 18, caput, e art. 150',
+      documentos: ['Informação de disponibilidade ou reserva orçamentária'],
+      proximo: 'Minuta do edital e do contrato', tambem: [] },
+    irp: { nome: 'Intenção de registro de preços', area: 'licitacoes', fase: 'instrucao', prazo: 8,
+      leigo: 'Quando é registro de preços, avisa outros órgãos para que possam participar da mesma compra.',
+      base: 'Lei 14.133/2021, art. 86',
+      documentos: ['Aviso de intenção de registro de preços (IRP)'],
+      proximo: 'Minuta do edital', tambem: [] },
+    minuta: { nome: 'Minuta do edital e do contrato', area: 'licitacoes', fase: 'instrucao', prazo: 5,
+      leigo: 'O setor de contratações monta o edital, as regras da disputa e o modelo do contrato.',
+      base: 'Lei 14.133/2021, art. 25 (edital) e art. 92 (cláusulas do contrato)',
+      documentos: ['Minuta do edital e anexos', 'Minuta do contrato', 'Despacho de instrução'],
+      proximo: 'Parecer jurídico', tambem: ['instrucao', 'minutaContrato'] },
+    juridico: { nome: 'Parecer jurídico', area: 'juridico', fase: 'instrucao', prazo: 15,
+      leigo: 'A assessoria jurídica confere se tudo está de acordo com a lei. Se faltar algo, devolve para ajustes.',
+      base: 'Lei 14.133/2021, art. 53 (controle prévio de legalidade)',
+      documentos: ['Parecer jurídico', 'Respostas às diligências, quando houver'],
+      proximo: 'Publicação', tambem: ['ajustes'] },
+    // Seleção (licitação)
+    publicacao: { nome: 'Publicação do edital', area: 'licitacoes', fase: 'selecao', prazo: 3,
+      leigo: 'O edital é publicado no PNCP e no diário oficial, e o mercado passa a conhecer a disputa.',
+      base: 'Lei 14.133/2021, art. 54',
+      documentos: ['Edital publicado no PNCP', 'Extrato no diário oficial'],
+      proximo: 'Prazo para propostas', tambem: ['editalFinal'] },
+    divulgacao: { nome: 'Prazo para propostas', area: 'fornecedores', fase: 'selecao', prazo: 10,
+      leigo: 'Os fornecedores têm um prazo mínimo, fixado em lei, para preparar e enviar as propostas.',
+      base: 'Lei 14.133/2021, art. 55 (8 a 60 dias úteis, conforme o objeto e o critério)',
+      documentos: ['Controle do prazo de divulgação'],
+      proximo: 'Esclarecimentos e impugnações', tambem: [] },
+    esclarecimento: { nome: 'Esclarecimentos e impugnações', area: 'agente', fase: 'selecao', prazo: 3,
+      leigo: 'Quem tiver dúvida ou discordar do edital pergunta ou impugna, e o agente responde.',
+      base: 'Lei 14.133/2021, art. 164 (até 3 dias úteis antes da abertura; resposta em até 3 dias úteis)',
+      documentos: ['Respostas a esclarecimentos', 'Decisões sobre impugnações'],
+      proximo: 'Sessão de disputa', tambem: [] },
+    sessao: { nome: 'Sessão de disputa', area: 'agente', fase: 'selecao', prazo: 1,
+      leigo: 'No dia marcado, a sessão é aberta e os fornecedores disputam com lances.',
+      base: 'Lei 14.133/2021, art. 17, III e IV, e art. 56',
+      documentos: ['Ata da sessão', 'Registro dos lances'],
+      proximo: 'Julgamento das propostas', tambem: ['pregao', 'manifestacao', 'dialogos'] },
+    propostas: { nome: 'Julgamento das propostas', area: 'agente', fase: 'selecao', prazo: 7,
+      leigo: 'O agente confere se a proposta mais bem classificada atende ao edital e se o preço é aceitável.',
+      base: 'Lei 14.133/2021, arts. 33 e 59',
+      documentos: ['Análise da proposta', 'Manifestação técnica, quando pedida'],
+      proximo: 'Habilitação', tambem: ['tecnico'] },
+    habilitacao: { nome: 'Habilitação', area: 'agente', fase: 'selecao', prazo: 5,
+      leigo: 'Confere os documentos do vencedor: regularidade fiscal, capacidade técnica e financeira.',
+      base: 'Lei 14.133/2021, arts. 62 a 70',
+      documentos: ['Análise e decisão de habilitação'],
+      proximo: 'Recurso, se houver', tambem: [] },
+    recurso: { nome: 'Recurso', area: 'agente', fase: 'selecao', prazo: 20,
+      leigo: 'Quem perdeu pode recorrer. O agente reconsidera ou envia à autoridade superior para decidir.',
+      base: 'Lei 14.133/2021, art. 165 (3 dias úteis para razões; decisão final em até 10 dias úteis)',
+      documentos: ['Intenção e razões de recurso', 'Contrarrazões', 'Decisão do recurso'],
+      proximo: 'Adjudicação e homologação', tambem: ['recursoSuperior'] },
+    adjudicacao: { nome: 'Adjudicação', area: 'autoridade', fase: 'selecao', prazo: 2,
+      leigo: 'A autoridade atribui o objeto ao vencedor.',
+      base: 'Lei 14.133/2021, art. 71, IV',
+      documentos: ['Ato de adjudicação'],
+      proximo: 'Homologação', tambem: [] },
+    homologacao: { nome: 'Homologação', area: 'autoridade', fase: 'selecao', prazo: 3,
+      leigo: 'A autoridade confirma que todo o procedimento foi regular e encerra a disputa.',
+      base: 'Lei 14.133/2021, art. 71, IV',
+      documentos: ['Ato de homologação'],
+      proximo: 'Empenho', tambem: [] },
+    // Contratação direta
+    instrucaoDireta: { nome: 'Instrução da contratação direta', area: 'licitacoes', fase: 'instrucao', prazo: 5,
+      leigo: 'O setor de contratações confere se o processo tem tudo o que a lei exige para contratar sem licitação.',
+      base: 'Lei 14.133/2021, art. 72',
+      documentos: ['Despacho de instrução', 'Minuta do contrato ou instrumento equivalente'],
+      proximo: 'Parecer jurídico', tambem: ['revisaoDireta', 'instrucao', 'minuta', 'minutaContrato'] },
+    juridicoDireta: { nome: 'Parecer jurídico', area: 'juridico', fase: 'instrucao', prazo: 10,
+      leigo: 'A assessoria jurídica confere a hipótese de contratação direta e a instrução.',
+      base: 'Lei 14.133/2021, art. 72, III',
+      documentos: ['Parecer jurídico', 'Pareceres técnicos, se for o caso'],
+      proximo: 'Aviso ou justificativas', tambem: ['juridico', 'ajustes'] },
+    aviso: { nome: 'Aviso de contratação direta', area: 'licitacoes', fase: 'selecao', prazo: 3,
+      leigo: 'Publica um aviso para que outros fornecedores possam mandar propostas em poucos dias.',
+      base: 'Lei 14.133/2021, art. 75, § 3º (aviso por no mínimo 3 dias úteis, preferencialmente)',
+      documentos: ['Aviso de contratação direta publicado'],
+      proximo: 'Disputa eletrônica', tambem: ['janelaDireta', 'publicacao', 'divulgacao', 'esclarecimento'] },
+    sessaoDireta: { nome: 'Disputa eletrônica', area: 'agente', fase: 'selecao', prazo: 2,
+      leigo: 'Na dispensa eletrônica, os fornecedores dão lances e o agente analisa a melhor proposta.',
+      base: 'Lei 14.133/2021, art. 75, § 3º; regulamento local da dispensa eletrônica',
+      documentos: ['Registro da sessão de lances', 'Análise da proposta e da habilitação'],
+      proximo: 'Razão da escolha e preço', tambem: ['disputa', 'selecaoDireta', 'pregao', 'sessao', 'propostas'] },
+    justificativas: { nome: 'Escolha do fornecedor e preço', area: 'licitacoes', fase: 'selecao', prazo: 3,
+      leigo: 'Explica por que este fornecedor foi escolhido, por que o preço é justo e confere a habilitação dele.',
+      base: 'Lei 14.133/2021, art. 72, V, VI e VII',
+      documentos: ['Razão da escolha do contratado', 'Justificativa de preço', 'Comprovação de habilitação'],
+      proximo: 'Autorização', tambem: ['habilitacao', 'recurso'] },
+    inviabilidade: { nome: 'Prova da inviabilidade de competição', area: 'demandante', fase: 'instrucao', prazo: 4,
+      leigo: 'Demonstra por que não há como fazer disputa: fornecedor exclusivo, profissional notório, credenciamento etc.',
+      base: 'Lei 14.133/2021, art. 74 e §§ 1º a 3º',
+      documentos: ['Atestado de exclusividade ou prova equivalente', 'Demonstração da notória especialização, se for o caso'],
+      proximo: 'Pesquisa de preços', tambem: [] },
+    autorizacao: { nome: 'Autorização da autoridade', area: 'autoridade', fase: 'selecao', prazo: 2,
+      leigo: 'A autoridade competente autoriza formalmente a contratação.',
+      base: 'Lei 14.133/2021, art. 72, VIII',
+      documentos: ['Ato de autorização da contratação direta'],
+      proximo: 'Divulgação do ato', tambem: ['adjudicacao', 'homologacao', 'recursoSuperior'] },
+    transparencia: { nome: 'Divulgação do ato', area: 'licitacoes', fase: 'selecao', prazo: 1,
+      leigo: 'O ato que autorizou a contratação (ou o extrato do contrato) é publicado no site oficial.',
+      base: 'Lei 14.133/2021, art. 72, parágrafo único',
+      documentos: ['Publicação do ato autorizativo ou do extrato'],
+      proximo: 'Empenho', tambem: [] },
+    // Credenciamento
+    editalChamamento: { nome: 'Edital de chamamento', area: 'licitacoes', fase: 'instrucao', prazo: 5,
+      leigo: 'Monta o edital que convida todos os interessados a se credenciar, com preço e condições já fixados.',
+      base: 'Lei 14.133/2021, art. 78, I, e art. 79, parágrafo único, I e III; Decreto federal 11.878/2024 (referência)',
+      documentos: ['Minuta do edital de chamamento', 'Condições padronizadas de contratação', 'Valor fixado da contratação'],
+      proximo: 'Parecer jurídico', tambem: ['minuta', 'instrucao', 'minutaContrato'] },
+    publicacaoChamamento: { nome: 'Chamamento publicado e aberto', area: 'licitacoes', fase: 'selecao', prazo: 3,
+      leigo: 'O edital fica publicado de forma permanente, e novos interessados podem se inscrever a qualquer tempo.',
+      base: 'Lei 14.133/2021, art. 79, parágrafo único, I',
+      documentos: ['Edital publicado no PNCP e no site oficial'],
+      proximo: 'Pedidos de credenciamento', tambem: ['publicacao', 'divulgacao', 'esclarecimento'] },
+    pedidosCredenciamento: { nome: 'Pedidos de credenciamento', area: 'agente', fase: 'selecao', prazo: 10,
+      leigo: 'Os interessados enviam os documentos. A análise é contínua, enquanto o edital estiver aberto.',
+      base: 'Lei 14.133/2021, art. 79; regulamento do credenciamento',
+      documentos: ['Pedidos recebidos', 'Análise da documentação de cada interessado'],
+      proximo: 'Lista de credenciados', tambem: ['sessao', 'pregao', 'propostas', 'habilitacao'] },
+    resultadoCredenciamento: { nome: 'Lista de credenciados', area: 'autoridade', fase: 'selecao', prazo: 3,
+      leigo: 'Divulga quem foi credenciado. Recursos seguem o rito do art. 165.',
+      base: 'Lei 14.133/2021, arts. 79 e 165',
+      documentos: ['Resultado do credenciamento', 'Decisão de recursos, se houver'],
+      proximo: 'Distribuição da demanda', tambem: ['recurso', 'adjudicacao', 'homologacao'] },
+    distribuicao: { nome: 'Distribuição da demanda', area: 'licitacoes', fase: 'formalizacao', prazo: 3,
+      leigo: 'Quando não dá para contratar todos ao mesmo tempo, a demanda é dividida por um critério objetivo, como rodízio ou sorteio.',
+      base: 'Lei 14.133/2021, art. 79, parágrafo único, II',
+      documentos: ['Critério de distribuição aplicado', 'Ordem de convocação'],
+      proximo: 'Contratação do credenciado', tambem: [] },
+    contratacaoCredenciado: { nome: 'Contratação do credenciado', area: 'autoridade', fase: 'formalizacao', prazo: 2,
+      leigo: 'Cada contratação com um credenciado é feita por inexigibilidade, porque todos podem ser contratados.',
+      base: 'Lei 14.133/2021, art. 74, IV',
+      documentos: ['Autorização da contratação', 'Ordem de serviço ou de fornecimento'],
+      proximo: 'Empenho', tambem: ['autorizacao'] },
+    // Adesão a ata de registro de preços
+    vantagemAdesao: { nome: 'Justificativa da adesão', area: 'demandante', fase: 'instrucao', prazo: 4,
+      leigo: 'Explica por que aderir à ata de outro órgão é mais vantajoso do que fazer uma licitação própria.',
+      base: 'Lei 14.133/2021, art. 86, § 2º, I',
+      documentos: ['Justificativa da vantagem da adesão', 'Cópia da ata e do edital de origem'],
+      proximo: 'Pesquisa de preços', tambem: [] },
+    precosAdesao: { nome: 'Preços da ata x mercado', area: 'planejamento', fase: 'instrucao', prazo: 7,
+      leigo: 'Compara os preços da ata com o mercado de hoje para provar que continuam bons.',
+      base: 'Lei 14.133/2021, art. 86, § 2º, II, e art. 23',
+      documentos: ['Pesquisa de preços', 'Comparativo entre ata e mercado'],
+      proximo: 'Reserva orçamentária', tambem: ['pesquisa', 'planejamento'] },
+    consultaGerenciador: { nome: 'Aceite do gerenciador e do fornecedor', area: 'licitacoes', fase: 'selecao', prazo: 10,
+      leigo: 'Pede autorização ao órgão dono da ata e confirma que o fornecedor aceita fornecer. Há limite de quantidade.',
+      base: 'Lei 14.133/2021, art. 86, § 2º, III, e §§ 4º e 5º (limites de 50% por órgão e do dobro no total)',
+      documentos: ['Autorização do órgão gerenciador', 'Aceite do fornecedor', 'Controle dos limites de adesão'],
+      proximo: 'Parecer jurídico', tambem: ['minuta', 'instrucao', 'publicacao', 'esclarecimento', 'pregao', 'propostas', 'habilitacao'] },
+    // Contratação (comum)
+    empenho: { nome: 'Empenho', area: 'orcamento', fase: 'formalizacao', prazo: 3,
+      leigo: 'O setor financeiro emite a nota de empenho, que compromete a verba com o fornecedor.',
+      base: 'Lei 4.320/1964, arts. 58 a 61',
+      documentos: ['Nota de empenho'],
+      proximo: 'Assinatura do contrato', tambem: [] },
+    assinaturas: { nome: 'Assinatura do contrato', area: 'contratos', fase: 'formalizacao', prazo: 5,
+      leigo: 'O contrato é preparado e assinado pelas partes. A nota de empenho pode substituí-lo nos casos do art. 95.',
+      base: 'Lei 14.133/2021, arts. 89 a 95',
+      documentos: ['Contrato ou instrumento equivalente assinado', 'Designação do gestor e do fiscal'],
+      proximo: 'Divulgação do contrato', tambem: ['formalizacao', 'contratoImovel', 'imobiliario'] },
+    publicidade: { nome: 'Divulgação do contrato', area: 'contratos', fase: 'formalizacao', prazo: 2,
+      leigo: 'O contrato é divulgado no PNCP, condição para que produza efeitos.',
+      base: 'Lei 14.133/2021, art. 94 (20 dias úteis na licitação; 10 dias úteis na contratação direta)',
+      documentos: ['Publicação do contrato no PNCP'],
+      proximo: 'Início da execução', tambem: [] }
+  },
+
+  procedimentos: {
+    pregao: {
+      nome: 'Pregão', grupo: 'Licitação', base: 'Lei 14.133/2021, arts. 6º, XLI, e 29',
+      resumo: 'Para bens e serviços comuns. A disputa é por lances e o julgamento vem antes da habilitação.',
+      etapas: ['dod', 'etp', 'tr', 'pesquisa', 'reserva', 'irp?', 'minuta', 'juridico', 'publicacao', 'divulgacao',
+        'esclarecimento?', 'sessao', 'propostas', 'habilitacao', 'recurso?', 'adjudicacao', 'homologacao', 'empenho', 'assinaturas', 'publicidade']
+    },
+    concorrencia: {
+      nome: 'Concorrência', grupo: 'Licitação', base: 'Lei 14.133/2021, art. 6º, XXXVIII, e art. 29',
+      resumo: 'Para bens e serviços especiais e obras e serviços de engenharia. Admite técnica e preço.',
+      etapas: ['dod', 'etp', 'tr', 'pesquisa', 'reserva', 'irp?', 'minuta', 'juridico', 'publicacao', 'divulgacao',
+        'esclarecimento?', 'sessao', 'propostas', 'habilitacao', 'recurso?', 'adjudicacao', 'homologacao', 'empenho', 'assinaturas', 'publicidade']
+    },
+    dispensa: {
+      nome: 'Dispensa', grupo: 'Contratação direta', base: 'Lei 14.133/2021, arts. 72 e 75',
+      resumo: 'Licitação dispensada nas hipóteses do art. 75 (por exemplo, valor baixo ou emergência). Pode ter aviso e disputa eletrônica.',
+      etapas: ['dod', 'etp?', 'tr', 'pesquisa', 'reserva', 'instrucaoDireta', 'juridicoDireta', 'aviso?', 'sessaoDireta?',
+        'justificativas', 'autorizacao', 'transparencia', 'empenho', 'assinaturas', 'publicidade']
+    },
+    inexigibilidade: {
+      nome: 'Inexigibilidade', grupo: 'Contratação direta', base: 'Lei 14.133/2021, arts. 72 e 74',
+      resumo: 'Quando a competição é inviável: fornecedor exclusivo, serviço técnico de notória especialização, artista consagrado, imóvel específico.',
+      etapas: ['dod', 'etp?', 'tr', 'inviabilidade', 'pesquisa', 'reserva', 'instrucaoDireta', 'juridicoDireta',
+        'justificativas', 'autorizacao', 'transparencia', 'empenho', 'assinaturas', 'publicidade']
+    },
+    credenciamento: {
+      nome: 'Credenciamento', grupo: 'Procedimento auxiliar', base: 'Lei 14.133/2021, arts. 74, IV, 78, I, e 79',
+      resumo: 'Chama todos os interessados que cumpram as condições, com preço fixado. Cada contratação depois é feita por inexigibilidade.',
+      etapas: ['dod', 'etp', 'tr', 'pesquisa', 'reserva', 'editalChamamento', 'juridico', 'publicacaoChamamento',
+        'pedidosCredenciamento', 'resultadoCredenciamento', 'distribuicao', 'contratacaoCredenciado', 'empenho', 'assinaturas', 'publicidade']
+    },
+    adesao: {
+      nome: 'Adesão a ata', grupo: 'Procedimento auxiliar', base: 'Lei 14.133/2021, art. 86, §§ 2º a 8º',
+      resumo: 'Aproveita uma ata de registro de preços de outro órgão, a chamada "carona", dentro dos limites da lei.',
+      etapas: ['dod', 'etp?', 'tr', 'vantagemAdesao', 'precosAdesao', 'reserva', 'consultaGerenciador', 'juridico',
+        'autorizacao', 'transparencia?', 'empenho', 'assinaturas', 'publicidade']
+    }
+  },
+
+  // Ritos do cronograma (cronograma.fluxo) que ainda não têm mapa próprio usam este.
+  ritosSemMapa: { concurso: 'concorrencia', leilao: 'concorrencia', dialogo: 'concorrencia', dispensaEletronica: 'dispensa' },
+
+  glossario: [
+    ['DFD ou DOD', 'Documento em que a área formaliza o pedido de contratação.'],
+    ['ETP', 'Estudo técnico preliminar: análise do problema e das soluções possíveis.'],
+    ['TR', 'Termo de referência: descrição do que será contratado e de como será executado.'],
+    ['PCA', 'Plano de contratações anual: lista do que o órgão pretende contratar no ano.'],
+    ['PNCP', 'Portal Nacional de Contratações Públicas, onde editais e contratos são divulgados.'],
+    ['Agente de contratação', 'Servidor que conduz a licitação. No pregão, é o pregoeiro.'],
+    ['Habilitação', 'Conferência dos documentos do vencedor (fiscais, técnicos, financeiros).'],
+    ['Adjudicação', 'Ato que atribui o objeto ao vencedor.'],
+    ['Homologação', 'Ato que confirma a regularidade do procedimento.'],
+    ['Empenho', 'Reserva formal da verba em favor do fornecedor.'],
+    ['Registro de preços', 'Os preços ficam registrados numa ata e a compra é feita quando precisar.'],
+    ['Adesão a ata (carona)', 'Uso, por outro órgão, de uma ata de registro de preços já existente.'],
+    ['Credenciamento', 'Chamamento aberto em que todos os interessados que cumprem as condições podem ser contratados.'],
+    ['Dispensa', 'Contratação sem licitação nas hipóteses do art. 75 da Lei 14.133/2021.'],
+    ['Inexigibilidade', 'Contratação sem licitação porque a competição é inviável (art. 74).']
+  ]
+};
+
+if (typeof module !== 'undefined') module.exports = FLUXOS_CONTRATACAO;
