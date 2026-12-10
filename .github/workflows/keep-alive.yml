@@ -15,11 +15,17 @@ jobs:
           # Chave publicável: já é pública no index.html. Nunca coloque aqui a chave secret/service_role.
           SUPABASE_KEY: sb_publishable_GQrc0fYZ9J1hk-x-jhWB6g_oELat6ig
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
-            "$SUPABASE_URL/rest/v1/projects?select=id&limit=1" \
-            -H "apikey: $SUPABASE_KEY")
-          echo "Resposta do Supabase: HTTP $status"
-          case "$status" in
-            2??|401|403) echo "Banco respondeu. OK." ;;
-            *) echo "Supabase não respondeu como esperado. Verifique se o projeto está pausado."; exit 1 ;;
-          esac
+          # Tenta até 5 vezes, com 2 minutos entre as tentativas, para não falhar
+          # por uma instabilidade passageira (ex.: HTTP 526/502/503 da Cloudflare).
+          for tentativa in 1 2 3 4 5; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
+              "$SUPABASE_URL/rest/v1/projects?select=id&limit=1" \
+              -H "apikey: $SUPABASE_KEY")
+            echo "Tentativa $tentativa: resposta do Supabase HTTP $status"
+            case "$status" in
+              2??|401|403) echo "Banco respondeu. OK."; exit 0 ;;
+            esac
+            [ "$tentativa" -lt 5 ] && sleep 120
+          done
+          echo "Supabase não respondeu como esperado em 5 tentativas. Verifique se o projeto está pausado."
+          exit 1
