@@ -283,13 +283,13 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
       if (failed) falhas.add(projeto);
       else falhas.delete(projeto);
       salvando = false;
-      if (location.hash === '#mapa' && projetoSelecionado() === projeto) desenhar(failed
+      if (location.hash === '#mapa' && $('mp-alvo') && projetoSelecionado() === projeto) desenhar(failed
         ? 'O registro ficou na sessão atual. A nuvem não confirmou o salvamento.'
         : registro.encerrado ? 'Acompanhamento encerrado.' : 'Tramitação registrada.');
     }
 
     function desenhar(mensagem = '') {
-      const el = $('extra');
+      const el = $('mp-alvo') || $('extra');
       const projeto = projetoSelecionado();
       const ultimo = m.registroAtual(projeto);
       const atual = ultimo?.encerrado ? null : ultimo;
@@ -402,11 +402,19 @@ if (typeof window !== 'undefined' && typeof tabModes === 'object') {
           ritoManual = '';
           projetoId = id;
           prepararSelecao(projetoSelecionado());
+          window.mapaGeralAba = 'tramitacao';
           go('mapa');
         };
         $('editor').firstElementChild?.append(linha);
       };
     }
+    // v6.8: o mapa geral (mapa-geral.js) abre esta visão já com o projeto escolhido.
+    window.mapaTramitacaoAbrir = id => {
+      exemplo = false;
+      ritoManual = '';
+      projetoId = id;
+      prepararSelecao(projetoSelecionado());
+    };
     const anterior = moduleView;
     tabModes.mapa = 'mapa';
     moduleView = function(modo) {
