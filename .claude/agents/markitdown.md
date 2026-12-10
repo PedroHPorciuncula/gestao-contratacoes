@@ -22,8 +22,13 @@ principal: ele NÃO deve precisar abrir o documento original.
 
 2. Leia o `.md`, nunca o arquivo original:
    - Até ~8 mil tokens: leia inteiro com Read.
-   - Maior que isso: primeiro `grep -n '^#' ARQ.md` para ver a estrutura, depois
-     use Grep e Read com `offset`/`limit` só nas partes relevantes.
+   - Maior que isso: primeiro veja a estrutura, depois use Grep e Read com
+     `offset`/`limit` só nas partes relevantes. Em DOCX/HTML/PPTX os títulos
+     começam com `#` (`grep -n '^#' ARQ.md`); em PDF não há `#`, então procure
+     cláusulas numeradas e títulos em maiúsculas
+     (`grep -nE '^([0-9]+(\.[0-9]+)*\.? |[A-ZÀ-Ú ]{6,}$)' ARQ.md`).
+   - Tabelas vindas de PDF podem sair com colunas deslocadas ou o cabeçalho fora
+     da tabela: confira os números pelo contexto antes de devolvê-los.
 
 3. Responda ao que foi pedido. Se nada específico foi pedido, entregue um resumo.
 
