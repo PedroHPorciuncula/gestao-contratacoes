@@ -331,7 +331,10 @@ test('distingue regime, modalidade e fluxo sem alterar registros divergentes', (
   assert.equal(m.classificacao({regime:'Lei 14.133/2021'}).nome,'Não informada');
   assert.equal(m.classificacao({cronograma:{fluxo:'dispensaEletronica'}}).forma,'Contratação direta');
   assert.equal(m.classificacao({modalidade:'Dispensa',cronograma:{fluxo:'dispensa'}}).conflito,false);
-  assert.equal(m.rito({modalidade:'Diálogo competitivo'}),'dialogo');
+  assert.equal(m.rito({modalidade:'Concorrência'}),'concorrencia');
+  assert.equal(m.rito({modalidade:'Diálogo competitivo'}),'');
+  assert.equal(m.classificacao({modalidade:'Leilão'}).nome,'Não informada');
+  assert.deepEqual(m.modalidades,['Pregão','Concorrência','Dispensa','Inexigibilidade']);
   const p = {modalidade:'Concorrência',cronograma:{fluxo:'pregao'},pncpDados:{modalidade:'Inexigibilidade'}};
   assert.equal(m.classificacao(p).nome,'Inexigibilidade');
   assert.equal(m.classificacao(p).conflito,true);
