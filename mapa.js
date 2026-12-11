@@ -46,9 +46,6 @@ const mapaContratacao = (() => {
     publicacao: ['nulic', 'Publicação do edital e avisos'],
     divulgacao: ['nulic', 'Acompanhamento do prazo para propostas'],
     esclarecimento: ['agente', 'Respostas a esclarecimentos e manifestação sobre impugnações', true],
-    manifestacao: ['agente', 'Registro das manifestações de interesse'],
-    dialogos: ['agente', 'Registros da pré-seleção e do diálogo competitivo'],
-    editalFinal: ['nulic', 'Divulgação do edital da fase competitiva'],
     sessao: ['agente', 'Ata da sessão e registro dos lances, conforme a modalidade'],
     propostas: ['agente', 'Julgamento ou análise das propostas'],
     habilitacao: ['agente', 'Análise e decisão de habilitação'],
@@ -80,19 +77,18 @@ const mapaContratacao = (() => {
   ];
   const licitacao = ['publicacao', 'divulgacao', 'esclarecimento', 'sessao', 'propostas', 'tecnico', 'habilitacao', 'recurso', 'recursoSuperior', 'adjudicacao', 'homologacao'];
   const nomesRitos = {
-    pregao: 'Pregão', concorrencia: 'Concorrência', concurso: 'Concurso', leilao: 'Leilão', dialogo: 'Diálogo competitivo',
+    pregao: 'Pregão', concorrencia: 'Concorrência',
     dispensaEletronica: 'Dispensa eletrônica', dispensa: 'Dispensa sem disputa', inexigibilidade: 'Inexigibilidade'
   };
 
-  const modalidades = ['Pregão','Concorrência','Concurso','Leilão','Diálogo competitivo','Dispensa','Inexigibilidade'];
+  const modalidades = ['Pregão','Concorrência','Dispensa','Inexigibilidade'];
   const normal = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   function identificar(texto) {
     const t=normal(texto);
     if(!t)return '';
     if(/inexigib/.test(t))return 'Inexigibilidade';
     if(/dispens/.test(t))return 'Dispensa';
-    if(t==='dialogo')return 'Diálogo competitivo';
-    return modalidades.slice(0,5).find(m=>t.includes(normal(m)))||'';
+    return modalidades.slice(0,2).find(m=>t.includes(normal(m)))||'';
   }
   function classificacao(p) {
     const cadastro=identificar(p?.modalidade),legal=identificar(p?.regime);
@@ -130,8 +126,6 @@ const mapaContratacao = (() => {
       if (fluxo === 'dispensa' && plano?.aviso !== false) selecao.push('aviso', 'janelaDireta');
       if (fluxo === 'inexigibilidade') selecao.push('inviabilidade');
       selecao.push('justificativas', 'autorizacao', 'transparencia');
-    } else if (fluxo === 'dialogo') {
-      selecao = [licitacao[0], 'manifestacao', 'dialogos', 'editalFinal', ...licitacao.slice(1)];
     }
     return [planejamento, instrucao, selecao, fim];
   }

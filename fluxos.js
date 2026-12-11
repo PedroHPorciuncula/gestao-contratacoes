@@ -1,4 +1,4 @@
-// Fluxos da contratação (v6.8): configuração editável do "Mapa da contratação".
+// Fluxos da contratação (v6.8; v6.9 sem concurso, leilão e diálogo competitivo): configuração editável do "Mapa da contratação".
 // Para ajustar um fluxo, mude só este arquivo. A lógica (mapa-geral.js) lê tudo daqui.
 //
 // Como editar:
@@ -107,7 +107,7 @@ const FLUXOS_CONTRATACAO = {
       leigo: 'O edital é publicado no PNCP e no diário oficial, e o mercado passa a conhecer a disputa.',
       base: 'Lei 14.133/2021, art. 54',
       documentos: ['Edital publicado no PNCP', 'Extrato no diário oficial'],
-      proximo: 'Prazo para propostas', tambem: ['editalFinal'] },
+      proximo: 'Prazo para propostas', tambem: [] },
     divulgacao: { nome: 'Prazo para propostas', area: 'fornecedores', fase: 'selecao', prazo: 10,
       leigo: 'Os fornecedores têm um prazo mínimo, fixado em lei, para preparar e enviar as propostas.',
       base: 'Lei 14.133/2021, art. 55 (8 a 60 dias úteis, conforme o objeto e o critério)',
@@ -122,7 +122,7 @@ const FLUXOS_CONTRATACAO = {
       leigo: 'No dia marcado, a sessão é aberta e os fornecedores disputam com lances.',
       base: 'Lei 14.133/2021, art. 17, III e IV, e art. 56',
       documentos: ['Ata da sessão', 'Registro dos lances'],
-      proximo: 'Julgamento das propostas', tambem: ['pregao', 'manifestacao', 'dialogos'] },
+      proximo: 'Julgamento das propostas', tambem: ['pregao'] },
     propostas: { nome: 'Julgamento das propostas', area: 'agente', fase: 'selecao', prazo: 7,
       leigo: 'O agente confere se a proposta mais bem classificada atende ao edital e se o preço é aceitável.',
       base: 'Lei 14.133/2021, arts. 33 e 59',
@@ -294,7 +294,7 @@ const FLUXOS_CONTRATACAO = {
   },
 
   // Ritos do cronograma (cronograma.fluxo) que ainda não têm mapa próprio usam este.
-  ritosSemMapa: { concurso: 'concorrencia', leilao: 'concorrencia', dialogo: 'concorrencia', dispensaEletronica: 'dispensa' },
+  ritosSemMapa: { dispensaEletronica: 'dispensa' },
 
   glossario: [
     ['DFD ou DOD', 'Documento em que a área formaliza o pedido de contratação.'],

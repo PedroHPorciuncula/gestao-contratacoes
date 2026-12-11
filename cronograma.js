@@ -7,8 +7,8 @@ const cronograma = (() => {
   };
   perfis.compensado = { nome: 'Complexo e prioritário', dias: Math.round(perfis.prioritario.dias * perfis.complexo.dias / perfis.normal.dias), descricao: 'Prazo prioritário ajustado pela complexidade.' };
   const fluxos = {
-    pregao: 'Pregão', concorrencia: 'Concorrência', concurso: 'Concurso', leilao: 'Leilão',
-    dialogo: 'Diálogo competitivo', dispensaEletronica: 'Dispensa eletrônica com disputa',
+    pregao: 'Pregão', concorrencia: 'Concorrência',
+    dispensaEletronica: 'Dispensa eletrônica com disputa',
     dispensa: 'Dispensa sem disputa', inexigibilidade: 'Inexigibilidade'
   };
   const duracoes = [
@@ -24,14 +24,12 @@ const cronograma = (() => {
     comuns: [10, 'Serviços comuns ou obras e serviços comuns de engenharia, menor preço ou maior desconto'],
     especiais: [25, 'Serviços especiais ou obras e serviços especiais de engenharia, menor preço ou maior desconto'],
     tecnica: [35, 'Técnica e preço, melhor técnica ou conteúdo artístico'],
-    lance: [15, 'Maior lance'],
     integrada: [60, 'Contratação integrada'],
     semi: [35, 'Contratação semi-integrada ou demais hipóteses de serviços e obras']
   };
   const janelasPorFluxo = {
     pregao: ['comuns', 'bens'],
-    concorrencia: ['comuns', 'especiais', 'tecnica', 'integrada', 'semi'],
-    concurso: ['tecnica'], leilao: ['lance']
+    concorrencia: ['comuns', 'especiais', 'tecnica', 'integrada', 'semi']
   };
   const direta = fluxo => ['dispensaEletronica', 'dispensa', 'inexigibilidade'].includes(fluxo);
   const prioridades = ['Crítica', 'Alta', 'Média', 'Baixa'];
@@ -40,13 +38,11 @@ const cronograma = (() => {
     sessao: 'Sessão de seleção', aviso: 'Divulgação do aviso de contratação direta', janelaDireta: 'Prazo para propostas no aviso',
     disputa: 'Sessão de lances', justificativas: 'Razão da escolha e justificativa de preço',
     inviabilidade: 'Demonstração da inviabilidade de competição', autorizacao: 'Autorização da autoridade competente',
-    transparencia: 'Divulgação do ato autorizado', formalizacao: 'Formalização do instrumento',
-    manifestacao: 'Manifestação de interesse', dialogos: 'Pré-seleção e diálogo', editalFinal: 'Divulgação do edital da fase competitiva'
+    transparencia: 'Divulgação do ato autorizado', formalizacao: 'Formalização do instrumento'
   };
   const marcos = { publicacao: 'Publicação do edital', pregao: 'Abertura da sessão', adjudicacao: 'Adjudicação', homologacao: 'Homologação', assinaturas: 'Assinaturas',
     aviso: 'Aviso de contratação direta', disputa: 'Sessão de lances', sessao: 'Sessão de seleção',
-    autorizacao: 'Autorização da contratação direta', transparencia: 'Divulgação do ato autorizado', formalizacao: 'Formalização',
-    editalFinal: 'Edital da fase competitiva'
+    autorizacao: 'Autorização da contratação direta', transparencia: 'Divulgação do ato autorizado', formalizacao: 'Formalização'
   };
   const dataIso = valor => new Date(valor * dia).toISOString().slice(0, 10);
   const dataNum = valor => {
@@ -127,7 +123,7 @@ const cronograma = (() => {
     } else {
       const escolhas = janelasPorFluxo[fluxo];
       if (escolhas && !escolhas.includes(config.janela)) throw Error('Selecione um prazo de divulgação compatível com a modalidade.');
-      const janela = fluxo === 'dialogo' ? 60 : janelas[config.janela][0];
+      const janela = janelas[config.janela][0];
       const coluna = perfil === 'normal' ? 1 : perfil === 'complexo' ? 3 : 2;
       const peso = linha => perfil === 'compensado' && linha[1] ? linha[2] * linha[3] / linha[1] : linha[coluna];
       etapas = duracoes.filter(([chave]) => chave !== 'recurso' || config.recurso).map(linha => {
@@ -140,11 +136,6 @@ const cronograma = (() => {
       if (config.irp) {
         etapas.splice(etapas.findIndex(item => item.chave === 'minuta'), 0, etapa('irp', 12, 8));
         adicional += 12;
-      }
-      if (fluxo === 'dialogo') {
-        etapas.splice(etapas.findIndex(item => item.chave === 'divulgacao'), 0, etapa('manifestacao', 25, 25),
-          etapa('dialogos', 25), etapa('editalFinal', 3));
-        adicional += 53;
       }
       etapas.push(etapa('margem', perfis[perfil].margem || perfis.prioritario.margem * fatorComplexo, 0));
       const janelaReferencia = perfil === 'complexo' ? 15 : 10;
@@ -223,13 +214,7 @@ const cronograma = (() => {
       }
     } else {
       const sessao = fluxo === 'pregao' ? 'pregao' : 'sessao';
-      if (fluxo === 'dialogo') {
-        const erro = conferirJanela('publicacao', 'manifestacao', 'dialogos', 25);
-        if (erro) return erro;
-        if (buscar('editalFinal').inicio < buscar('dialogos').fim) return { chave: 'editalFinal', mensagem: 'Conclua o diálogo antes do edital da fase competitiva.' };
-      }
-      const erro = conferirJanela(fluxo === 'dialogo' ? 'editalFinal' : 'publicacao', 'divulgacao', sessao,
-        fluxo === 'dialogo' ? 60 : janelas[config.janela][0]);
+      const erro = conferirJanela('publicacao', 'divulgacao', sessao, janelas[config.janela][0]);
       if (erro) return erro;
       const janela = buscar('divulgacao'), esclarecimento = buscar('esclarecimento');
       if (esclarecimento.inicio < janela.inicio || esclarecimento.fim > janela.fim) {
@@ -396,7 +381,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         const meta = c.dataNum(p.deadline);
         const metaUltrapassada = atividades.length && bounds && meta !== null && bounds[1] > meta;
         const titulo = `<div class="cg-projeto">${atividades.length ? `<button type="button" class="cg-expande" data-expandir="${e(p.id)}" aria-expanded="${Boolean(estaAberto)}" aria-label="${estaAberto ? 'Recolher etapas' : 'Expandir etapas'} de ${e(p.name)}">${estaAberto ? '−' : '+'}</button>` : ''}
-          <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}${plano?.fluxo ? ' · ' + e(c.fluxos[plano.fluxo]) : ''}</small>${resumoAreasProjeto(p)}<div class="cg-tags">${tags(p)}</div>${assist}</div></div>
+          <div><strong>${e(p.name)}</strong><small>${e(p.number || 'Sem número de processo')} · ${e(nome(atual))}${c.fluxos[plano?.fluxo] ? ' · ' + e(c.fluxos[plano.fluxo]) : ''}</small>${resumoAreasProjeto(p)}<div class="cg-tags">${tags(p)}</div>${assist}</div></div>
           ${demonstracao && !individual ? '' : `<button type="button" class="cg-link" data-editar="${e(p.id)}">${atividades.length ? 'Editar cronograma' : 'Montar cronograma'}</button>`}
           ${bounds ? `<small>${c.dataBr(c.dataIso(bounds[0]))} a ${c.dataBr(c.dataIso(bounds[1]))}</small>` : '<small>Sem datas previstas</small>'}
           ${metaUltrapassada ? `<span class="cg-pendente">Previsão após o prazo do projeto (${c.dataBr(p.deadline)})</span>` : ''}`;
@@ -513,10 +498,9 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
       const rito = [projeto.modalidade, projeto.regime].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const inferido = [
         [/inexigibilidade/, 'inexigibilidade'], [/dispensa[^/]*eletr[oô]nica/, 'dispensaEletronica'],
-        [/dispensa/, 'dispensa'], [/concorrencia/, 'concorrencia'], [/concurso/, 'concurso'],
-        [/leilao/, 'leilao'], [/dialogo competitivo/, 'dialogo']
+        [/dispensa/, 'dispensa'], [/concorrencia/, 'concorrencia']
       ].find(([padrao]) => padrao.test(rito))?.[1];
-      const fluxoInicial = plano?.fluxo || (typeof mapaContratacao !== 'undefined' && mapaContratacao.rito(projeto)) || inferido || 'pregao';
+      const fluxoInicial = (c.fluxos[plano?.fluxo] && plano.fluxo) || (typeof mapaContratacao !== 'undefined' && mapaContratacao.rito(projeto)) || inferido || 'pregao';
       const janelaInicial = plano?.janela || (projeto.kind === 'Bens' ? 'bens' : 'comuns');
       dialogo.innerHTML = `<form><div class="cg-dialogo-topo"><div><h2 id="cg-editar-titulo">Planejar contratação</h2><p>${e(projeto.name)}</p>${resumoAreasProjeto(projeto)}</div><button type="button" class="secondary" data-fechar>Fechar</button></div>
         <div class="cg-ed-filtros">
@@ -581,7 +565,6 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         dialogo.querySelector('[data-aviso]').hidden = fluxo !== 'dispensa';
         dialogo.querySelector('[data-estudos]').hidden = !['dispensaEletronica', 'dispensa'].includes(fluxo);
         dialogo.querySelector('[data-regras]').textContent =
-          fluxo === 'dialogo' ? 'O modelo reserva 25 dias úteis para manifestação de interesse e 60 para propostas na fase competitiva.' :
           ['dispensaEletronica', 'dispensa'].includes(fluxo) ? 'Quando houver aviso para propostas, o modelo reserva ao menos 3 dias úteis. Confira a hipótese de dispensa e a norma aplicável ao processo.' :
           fluxo === 'inexigibilidade' ? 'O fluxo inclui demonstração de inviabilidade de competição, justificativas e autorização da contratação direta.' : '';
         atualizarProjecao();
