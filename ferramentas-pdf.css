@@ -1,0 +1,24 @@
+/* 6.10: Ferramentas de PDF */
+.pdft-ferramentas{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.pdft-ferramentas button{margin:0}
+.pdft-painel{background:#fff;border:1px solid #d7e4df;border-radius:14px;padding:16px 18px}
+.pdft-painel h2{margin-top:0}
+#pdftools input[type=file]{padding:14px;border:2px dashed #9fc2b6;border-radius:12px;background:#f8fbfa;width:100%;box-sizing:border-box}
+#pdftStatus{min-height:1.5em;font-weight:600;color:#1f6755}
+.pdft-arquivos,.pdft-resultados{padding-left:1.4em;margin:12px 0}
+.pdft-resultados{list-style:none;padding:0}
+.pdft-arquivos li,.pdft-resultados li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #edf2f0;overflow-wrap:anywhere}
+.pdft-mini{display:inline-flex;gap:4px;flex-wrap:wrap;flex-shrink:0}
+.pdft-mini button{margin:0;padding:4px 8px;min-width:0}
+.pdft-opcoes{border:1px solid #d7e4df;border-radius:12px;padding:10px 14px;margin:12px 0}
+.pdft-opcoes label{display:block;margin:6px 0;font-weight:500}
+.pdft-opcoes input[type=radio],.pdft-opcoes input[type=checkbox]{width:auto;margin-right:6px}
+.pdft-n{width:5em!important;display:inline-block}
+.pdft-paginas{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;margin:12px 0}
+.pdft-pagina{margin:0;background:#f6f8f7;border:1px solid #d7e4df;border-radius:12px;padding:10px;text-align:center;cursor:grab}
+.pdft-mini-img{height:170px;display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.pdft-mini-img img{max-width:120px;max-height:165px;box-shadow:0 1px 4px #0003;background:#fff}
+.pdft-mini-img span{display:flex;align-items:center;justify-content:center;width:110px;height:150px;background:#fff;border:1px solid #cfdcd7;font-size:28px;color:#4d6b63}
+.pdft-pagina figcaption{font-size:13px;color:#4d6b63;margin:6px 0}
+.pdft-pagina .pdft-mini{justify-content:center}
+@media (max-width:640px){.pdft-ferramentas button{flex:1 1 calc(50% - 8px)}.pdft-paginas{grid-template-columns:repeat(2,1fr);gap:8px}.pdft-pagina{padding:6px}.pdft-mini-img{height:140px}.pdft-mini-img img{max-width:100%;max-height:135px}}
