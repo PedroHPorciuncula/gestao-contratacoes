@@ -44,7 +44,7 @@ const mapaGeral = (() => {
     return r && !r.encerrado ? r : null;
   };
 
-  // Acha a etapa do procedimento que corresponde a uma chave do Kanban ou da tramitação.
+  // Acha a etapa do procedimento que corresponde a uma chave do quadro de andamento ou da tramitação.
   function casarEtapa(procId, chave) {
     const lista = etapasDe(procId);
     if (!chave) return { etapa: null, aproximada: false };
@@ -199,7 +199,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
     // ---------- detalhe ----------
     function cartaoProjeto(l) {
       const p = l.projeto, v = g.valorDe(p), proc = F.procedimentos[l.procedimento];
-      const sit = l.registro ? (situacoes[l.registro.situacao] || 'Em andamento') : 'Pela etapa do Kanban';
+      const sit = l.registro ? (situacoes[l.registro.situacao] || 'Em andamento') : 'Pela etapa do quadro de andamento';
       return `<li class="mg-proj${l.alertas.length ? ' mg-proj-al' : ''}"><div class="mg-proj-topo"><strong>${e(p.name || 'Sem objeto')}</strong>${v ? `<span class="mg-valor">${brl(v)}</span>` : ''}</div>
         <small>${e(p.number || 'Sem número')} · ${e(proc?.nome || '')}${l.procedimentoAproximado ? ' (a confirmar)' : ''} · ${e(l.etapa?.nome || 'Etapa não identificada')}${l.etapaAproximada ? ' (aproximada)' : ''}</small>
         <dl class="mg-fatos">
@@ -314,7 +314,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
         ${semMapa ? `<p class="mg-aviso">${semMapa} projeto(s) sem modalidade identificada ou com rito sem mapa próprio aparecem no mapa mais próximo. Confira a modalidade na ficha.</p>` : ''}
         <article class="mg-det" aria-live="polite">${geral ? detalheGeral(st.sel, locais) : detalheProc(st.aba, st.sel, locais)}</article>
         <details class="mg-gl"><summary>Palavras técnicas</summary><div>${F.glossario.map(([t, d]) => `<p><b>${e(t)}</b>${e(d)}</p>`).join('')}</div></details>
-        <p class="mg-fonte">Fluxos de referência montados a partir da Lei 14.133/2021, com nomes genéricos de áreas. Prazos e documentos são ponto de partida para ajuste (arquivo fluxos.js). A posição de cada projeto vem do último registro de tramitação ou, na falta dele, da etapa do Kanban.</p></div>`;
+        <p class="mg-fonte">Fluxos de referência montados a partir da Lei 14.133/2021, com nomes genéricos de áreas. Prazos e documentos são ponto de partida para ajuste (arquivo fluxos.js). A posição de cada projeto vem do último registro de tramitação ou, na falta dele, da etapa do quadro de andamento.</p></div>`;
       ligarAbas(el);
       el.querySelector('[data-exemplo]').onclick = () => { st.exemplo = !st.exemplo; st.sel = ''; desenhar(); };
       el.querySelectorAll('[data-camada]').forEach(b => b.onclick = () => { st.camada = b.dataset.camada; desenhar(); });

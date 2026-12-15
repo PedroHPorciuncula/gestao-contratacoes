@@ -409,7 +409,7 @@ if (typeof window !== 'undefined' && typeof moduleView === 'function') {
           const dias = !especial && ate !== null ? c.atraso(ate, ra ?? hoje, feriados) : 0;
           const estado = dias ? `${ra !== null ? 'Concluída com' : ''} ${dias} dia(s) útil(eis) de atraso`.trim()
             : ra !== null ? 'Concluída' : rd !== null ? 'Em andamento' : '';
-          const label = `${e(nome(item.chave, plano))}${item.chave === atual ? ' <span class="cg-atual">No Kanban</span>' : ''}`;
+          const label = `${e(nome(item.chave, plano))}${item.chave === atual ? ' <span class="cg-atual">No quadro</span>' : ''}`;
           const legenda = `<small>Previsto ${c.dataBr(item.inicio)} a ${c.dataBr(item.fim)}</small>` +
             (rd !== null || ra !== null ? `<small>Realizado ${c.dataBr(item.realInicio) || '…'} a ${c.dataBr(item.realFim) || '…'}</small>` : '') +
             (estado ? `<small class="${dias ? 'cg-atraso-texto' : ''}">${estado}</small>` : '');
