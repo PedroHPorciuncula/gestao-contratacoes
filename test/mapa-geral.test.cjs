@@ -37,7 +37,7 @@ test('fluxos.js: toda etapa de procedimento existe no catálogo e tem área e fa
   assert.doesNotMatch(JSON.stringify(F.areas), /DCLC|NUPEMC|ASSJUR|COPLO|DPGERJ|DPERJ|Defensoria/);
 });
 
-test('cada chave do Kanban cai em alguma etapa de cada procedimento', () => {
+test('cada chave do quadro de andamento cai em alguma etapa de cada procedimento', () => {
   const kanban = ['dod', 'etp', 'tr', 'pesquisa', 'reserva', 'minuta', 'juridico', 'publicacao', 'esclarecimento', 'pregao', 'propostas', 'habilitacao', 'recurso', 'adjudicacao', 'homologacao', 'empenho', 'assinaturas'];
   for (const proc of Object.keys(F.procedimentos)) for (const k of kanban) {
     assert.ok(g.casarEtapa(proc, k).etapa, `${proc}: ${k}`);

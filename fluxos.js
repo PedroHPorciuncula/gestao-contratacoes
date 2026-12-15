@@ -6,7 +6,7 @@
 // - colunasGerais / ligacoesGerais: como as áreas aparecem no mapa geral e quais se ligam.
 // - equivalenciaAreas: traduz as áreas antigas do registro de tramitação para as áreas genéricas.
 // - etapas: catálogo de etapas. Cada uma tem área, fase, prazo de referência (dias úteis),
-//   base legal, documentos, o próximo passo e "tambem" (outras chaves do Kanban ou da
+//   base legal, documentos, o próximo passo e "tambem" (outras chaves do quadro de andamento ou da
 //   tramitação que caem nesta etapa, para localizar os projetos).
 // - procedimentos: a sequência de etapas de cada procedimento. Uma etapa terminada em "?"
 //   é condicional (aparece tracejada). Para criar um procedimento novo, copie um bloco.

@@ -168,3 +168,13 @@ body>header{border-radius:0}
 .filters62 fieldset{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:950px){.filters62 fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){.filters62 fieldset{grid-template-columns:1fr}}
+
+/* 6.11: menu em cascata */
+#tabs .submenu{margin:6px 0 0;border-radius:12px}
+#tabs summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:10px 13px;border-radius:12px;color:#a7c6be;font-size:12px;text-transform:uppercase;letter-spacing:.1em;font-weight:650;min-height:24px}
+#tabs summary::-webkit-details-marker{display:none}
+#tabs summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .18s;margin-right:3px}
+#tabs details[open]>summary::after{transform:rotate(-135deg)}
+#tabs summary:hover,#tabs summary:focus-visible{background:#274c44;color:white}
+#tabs .submenu a{display:block;margin:2px 0 2px 12px;padding:9px 13px;border-left:2px solid #2f5a51;border-radius:0 10px 10px 0}
+#tabs .submenu a.on{border-left-color:#a7ecd2}

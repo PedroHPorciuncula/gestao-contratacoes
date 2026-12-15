@@ -208,13 +208,13 @@ const priority=p=>p.prioridade||'Não informada';
 const complexity=p=>p.complexidade||'Não informada';
 const step=p=>stageOf(p).nome;
 const dimensions={
- year:['Ano de início',p=>p.start?.slice(0,4)||'Sem data'],stage:['Etapa do Kanban',step],status:['Situação do prazo',statusKey],
+ year:['Ano de início',p=>p.start?.slice(0,4)||'Sem data'],stage:['Etapa do quadro de andamento',step],status:['Situação do prazo',statusKey],
  req:['Área requisitante',req],tech:['Área técnica',p=>p.areaTecnica||'Não informada'],unit:['Localização atual',unit],
  route:['Forma de contratação',p=>classify(p).forma],mode:['Modalidade ou contratação direta',mode],law:['Regime jurídico',legal],
  flow:['Fluxo do cronograma',p=>cronograma.fluxos[p.cronograma?.fluxo]||'Sem fluxo definido'],profile:['Projeção do cronograma',p=>cronograma.perfis[p.cronograma?.perfil]?.nome||'Sem projeção'],
  phase:['Fase do projeto',p=>phases[p.phase]||'Não informada'],quality:['Conferência da classificação',quality],
  srp:['Registro de preços no PNCP',p=>typeof p.pncpDados?.srp==='boolean'?(p.pncpDados.srp?'Sim':'Não'):'Sem informação'],
- owner:['Responsável',p=>p.responsible||'Não informado'],official:['Modalidade no PNCP',p=>p.pncpDados?.modalidade||'Sem informação'],group:['Fase do Kanban',p=>pools[stageOf(p).pool]?.nome||'Não informada'],priority:['Prioridade',priority],complexity:['Complexidade',complexity],
+ owner:['Responsável',p=>p.responsible||'Não informado'],official:['Modalidade no PNCP',p=>p.pncpDados?.modalidade||'Sem informação'],group:['Fase do quadro de andamento',p=>pools[stageOf(p).pool]?.nome||'Não informada'],priority:['Prioridade',priority],complexity:['Complexidade',complexity],
  kind:['Tipo de objeto',kind],coverage:['Estimativa no PNCP',coverage],month:['Mês de início',p=>p.start?.slice(0,7)],
  project:['Projeto individual',p=>p.id],visit:['Passagem pela área',p=>visits(p).map(v=>v.unit)]
 };
@@ -269,9 +269,9 @@ function stats(rows){
 function summaryData(rows){
  const groupData=(title,get,measure=a=>a.length,suffix=' projetos')=>[title,groups(rows,get).map(([k,a])=>[k,measure(a),suffix])];
  let charts;
- if(page===0)charts=[groupData('Etapas do Kanban',step),groupData('Modalidade ou contratação direta',mode),groupData('Áreas requisitantes',req),groupData('Ano de início',dimensions.year[1])];
+ if(page===0)charts=[groupData('Etapas do quadro de andamento',step),groupData('Modalidade ou contratação direta',mode),groupData('Áreas requisitantes',req),groupData('Ano de início',dimensions.year[1])];
  if(page===1)charts=[groupData('Situação dos prazos',statusKey),groupData('Prioridade',priority),groupData('Complexidade',complexity),['Etapas concluídas',groups(rows.flatMap(tasksDone),a=>a.realFim<=a.fim?'No prazo':'Após o prazo').map(([k,a])=>[k,a.length,' etapas'])]];
- if(page===2)charts=[groupData('Localização atual',unit),groupData('Etapas do Kanban',step),['Permanência média em passagens encerradas',groups(rows.flatMap(visits),v=>v.unit).map(([k,a])=>[k,a.reduce((s,v)=>s+v.days,0)/a.length,' dias'])]];
+ if(page===2)charts=[groupData('Localização atual',unit),groupData('Etapas do quadro de andamento',step),['Permanência média em passagens encerradas',groups(rows.flatMap(visits),v=>v.unit).map(([k,a])=>[k,a.reduce((s,v)=>s+v.days,0)/a.length,' dias'])]];
  if(page===3)charts=[groupData('Cobertura do PNCP',coverage),...[[req,'Estimativa por área requisitante'],[kind,'Estimativa por tipo de objeto']].map(([get,title])=>[title,groups(rows.filter(p=>value(p)!==null),get).map(([k,a])=>[k,a.reduce((s,p)=>s+value(p),0),'BRL'])])];
  return {title:panels[page],time:new Date().toISOString(),filtered:filters.length>0,stats:stats(rows),charts};
 }
@@ -378,7 +378,7 @@ function management(){
  const rows=projects.filter(p=>filters.every(f=>f.fn(p))),known=rows.filter(p=>value(p)!==null),sum=a=>a.reduce((s,p)=>s+value(p),0);
  const completed=rows.flatMap(tasksDone),onTime=completed.filter(a=>a.realFim<=a.fim).length;
  let charts='';
- if(page===0)charts=card('Carteira por etapa',funnel(rows),'Distribuição atual na ordem do Kanban. Cada projeto aparece uma vez.')+card('Modalidade ou contratação direta',donut(rows,mode))+card('Inícios por mês',trend(rows),'Meses com início informado. '+rows.filter(p=>!p.start).length+' sem data.')+card('Áreas requisitantes',bars(rows,req));
+ if(page===0)charts=card('Carteira por etapa',funnel(rows),'Distribuição atual na ordem do quadro de andamento. Cada projeto aparece uma vez.')+card('Modalidade ou contratação direta',donut(rows,mode))+card('Inícios por mês',trend(rows),'Meses com início informado. '+rows.filter(p=>!p.start).length+' sem data.')+card('Áreas requisitantes',bars(rows,req));
  if(page===1){
  const durations=rows.flatMap(p=>(p.cronograma?.atividades||[]).map(a=>({p,plan:duration(a.inicio,a.fim),real:duration(a.realInicio,a.realFim)})).filter(a=>Number.isFinite(a.plan)&&Number.isFinite(a.real)));
  const max=Math.max(1,...durations.flatMap(a=>[a.plan,a.real]));
@@ -481,7 +481,7 @@ function explainMode(p){
  $('source62').textContent=(c.conflito?'Confira a divergência entre as fontes. ':'')+'Classificação no painel · '+c.nome+'. '+c.fontes.map(([k,v])=>k+' · '+v).join(' / ')+(c.nome==='Dispensa'&&!p.cronograma?.fluxo?' Confira no cronograma se haverá disputa.':'');
 }
 const meta62={
- kanban:['ACOMPANHAMENTO','Kanban','Acompanhe as etapas e mova os projetos conforme o andamento da contratação.'],
+ kanban:['ACOMPANHAMENTO','Quadro de andamento','Acompanhe as etapas e mova os projetos conforme o andamento da contratação.'],
  cronograma:['ACOMPANHAMENTO','Cronograma','Compare as projeções e acompanhe as datas previstas e realizadas por etapa.'],
  mapa:['ACOMPANHAMENTO','Mapa da contratação','Localize o processo, consulte as atribuições e registre a próxima entrega.'],
  calendario:['ACOMPANHAMENTO','Calendário','Consulte os vencimentos e abra a ficha de cada projeto.'],

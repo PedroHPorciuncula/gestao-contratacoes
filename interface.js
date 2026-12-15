@@ -59,11 +59,14 @@
     $('menuMobile').setAttribute('aria-expanded',String(open));
   };
   $('menuMobile').onclick=()=>menu(!$('tabs').classList.contains('aberto'));
-  $('tabs').addEventListener('click',()=>menu(false));
+  $('tabs').addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
   show=function(...args){
     original.show(...args);
     menu(false);
-    for(const a of document.querySelectorAll('#tabs a'))a.classList.contains('on')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+    for(const a of document.querySelectorAll('#tabs a')){
+      a.classList.contains('on')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+      if(a.classList.contains('on'))a.closest('details')?.setAttribute('open','');
+    }
   };
   renderProject=function(id){
     original.renderProject(id);
